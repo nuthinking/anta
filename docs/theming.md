@@ -258,7 +258,7 @@ one of them, at 3.6:1. When you need the WCAG 2 ratio, set a seed darker than
 ## Theme configurator
 
 Start from Default, Antune, or Antithesis, then set a brand color and a few
-dials; four app screens update as you go. From Default, "Fine-tune per
+dials; three app screens update as you go. From Default, "Fine-tune per
 component" adjusts each component, and the shared surfaces and text, down to
 their CSS. View CSS gives you a theme file to load after Anta's styles. A theme
 built on Antune or Antithesis is the complete theme file, so load it instead of

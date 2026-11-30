@@ -8,19 +8,21 @@
  * reopens the same theme; hand edits live in session storage.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { Button, Icon, Tabs } from '@antadesign/anta'
+import { Button } from '@antadesign/anta'
 import { decodeState, encodeState, stateFor, type Base, type Mode, type ThemeState } from './model.ts'
 import { renderShipped, renderTheme, renderTunable } from './generate.ts'
 import { templates as t, SHIPPED_THEMES, TUNABLE, seedsFor, templatesFor } from './sources.ts'
 import RailTheme, { BASES } from './RailTheme.tsx'
 import RailFineTune from './RailFineTune.tsx'
 import ViewCssDialog from './ViewCssDialog.tsx'
-import { contentWidth, layout } from './layout.ts'
+import { SIDE_BY_SIDE, layout } from './layout.ts'
 import styles from './ThemeConfigurator.module.css'
 
 const PARAM = 'theme'
 /** The controls panel's fixed width. */
 const PANEL_WIDTH = 300
+/** The widest the configurator gets: the panel plus screens about 1,100px wide. */
+const MAX_WIDTH = 1400
 const EDITS_KEY = 'anta-theme-configurator-edits'
 
 // The configurator's own icon shape; its mask is in ThemeConfigurator.module.css.
@@ -28,11 +30,6 @@ declare module '@antadesign/anta' {
   interface IconShapes {
     'layout-grid': true
   }
-}
-
-/** An icon-only tab label that keeps its text for assistive technology. */
-function IconLabel({ shape, text }: { shape: 'layout-grid' | 'menu' | 'sun' | 'moon'; text: string }) {
-  return <span className={styles.iconLabel} title={text}><Icon shape={shape} /><span className={styles.visuallyHidden}>{text}</span></span>
 }
 
 export default function ThemeConfigurator() {
@@ -50,9 +47,18 @@ export default function ThemeConfigurator() {
   const [frameHeight, setFrameHeight] = useState(800)
   const frame = useRef<HTMLIFrameElement>(null)
   const outer = useRef<HTMLDivElement>(null)
+  const sticky = useRef<HTMLDivElement>(null)
 
-  // The configurator is as wide as its panel plus the chosen preview layout,
-  // centered in the space it has. Measure that space.
+  // The sticky offset depends on the controls' height (see .panelSticky).
+  useEffect(() => {
+    const el = sticky.current
+    if (!el) return
+    const observer = new ResizeObserver(() => el.style.setProperty('--_panel-height', `${el.offsetHeight}px`))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  // The configurator fills the space it has. Measure that space.
   useEffect(() => {
     const el = outer.current
     if (!el) return
@@ -139,15 +145,20 @@ export default function ThemeConfigurator() {
     return () => window.removeEventListener('message', onMessage)
   })
 
-  // Side by side while the panel and a one-column preview at 75% fit; stacked below that.
-  const sideBySide = available >= PANEL_WIDTH + contentWidth(1, 0.75) + 1
-  const preview = layout(view, sideBySide ? available - PANEL_WIDTH - 1 : available - 2)
-  const width = available ? (sideBySide ? PANEL_WIDTH + preview.width + 1 : preview.width + 2) : undefined
+  // Side by side while the preview keeps a useful width; stacked below that.
+  // The configurator fills the page up to MAX_WIDTH, then centers.
+  const total = Math.min(available, MAX_WIDTH)
+  const sideBySide = total >= PANEL_WIDTH + SIDE_BY_SIDE + 1
+  const preview = layout(sideBySide ? total - PANEL_WIDTH - 1 : total - 2)
+  const width = total || undefined
 
   return (
     <div ref={outer} className={styles.outer}>
     <div className={sideBySide ? styles.configurator : `${styles.configurator} ${styles.stacked}`} style={width ? { width: `${width}px` } : undefined}>
       <aside className={styles.panel} aria-label="Theme controls">
+        {/* Stays in view while the page scrolls the preview. It never scrolls
+            inside itself: taller than the window, it sticks by its bottom edge. */}
+        <div ref={sticky} className={styles.panelSticky}>
         {level === 'theme'
           ? <RailTheme state={state} update={update} pickerRev={pickerRev} onBase={(base) => startFrom(base, true)}
             onWebsite={(change) => {
@@ -165,22 +176,20 @@ export default function ThemeConfigurator() {
             {custom && <Button priority="quaternary" size="small" className={styles.footerButton} onClick={() => startFrom(state.base, false)}>Reset theme</Button>}
           </div>
         </div>
+        </div>
       </aside>
       <section className={styles.preview} aria-label="Theme preview">
         {/* The toolbar floats over the preview, so it takes the preview's color mode, not the page's. */}
         <div className={`${styles.toolbar} ${dark ? 'dark' : 'light'}`}>
-          <Tabs size="small" label="Preview layout" value={view}
-            options={[
-              { value: 'grid', label: <IconLabel shape="layout-grid" text="Grid" /> },
-              { value: 'list', label: <IconLabel shape="menu" text="List" /> },
-            ]}
-            onStateChange={(_e: unknown, d: { next: string | null }) => d.next && setView(d.next as 'grid' | 'list')} />
-          <Tabs size="small" label="Preview color mode" value={mode}
-            options={[
-              { value: 'light', label: <IconLabel shape="sun" text="Light" /> },
-              { value: 'dark', label: <IconLabel shape="moon" text="Dark" /> },
-            ]}
-            onStateChange={(_e: unknown, d: { next: string | null }) => d.next && setDark(d.next === 'dark')} />
+          {/* Like the site's top-bar toggle and Color adjustments, each button shows what it switches to. */}
+          <Button priority="tertiary" tone="neutral" size="small"
+            icon={view === 'grid' ? 'menu' : 'layout-grid'}
+            label={view === 'grid' ? 'All components' : 'Screens'}
+            onClick={() => setView(view === 'grid' ? 'list' : 'grid')} />
+          <Button priority="tertiary" tone="neutral" size="small"
+            icon={dark ? 'sun' : 'moon'}
+            label={dark ? 'Light mode' : 'Dark mode'}
+            onClick={() => setDark(!dark)} />
         </div>
         <iframe ref={frame} src="/theme-preview/" title={`Theme preview: app screens${custom ? `, custom theme based on ${baseLabel}` : `, ${baseLabel}`}`}
           className={styles.frame} style={{ height: `${frameHeight}px`, ...(available ? { width: `${preview.width}px` } : {}) }} />

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { ALL, decodeState, defaultState, editKey, encodeState } from '../site/src/components/theme-configurator/model.ts'
 import { readTemplates, LIMIT_VARS } from '../site/src/components/theme-configurator/templates.ts'
-import { DESIGN_WIDTH, contentWidth, layout } from '../site/src/components/theme-configurator/layout.ts'
+import { MIN_WIDTH, layout } from '../site/src/components/theme-configurator/layout.ts'
 import { changedDecls, familyDecls, followsAll, renderTheme } from '../site/src/components/theme-configurator/generate.ts'
 import {
   choicesFor,
@@ -231,37 +231,18 @@ test('unsafe or unknown edits never reach the output', () => {
   assert.doesNotMatch(renderTheme(t, forced), /url\(/)
 })
 
-test('the preview fills the space until screens reach actual size, then stops growing', () => {
-  let previous = 0
-  for (let available = 300; available <= 3600; available += 7) {
-    for (const view of ['grid', 'list']) {
-      const { columns, zoom, width } = layout(view, available)
-      // Half size at least, except on a phone, where one column fills the space.
-      if (available >= contentWidth(1, 0.5)) assert.ok(zoom >= 0.5 && zoom <= 1, `${view} ${available}: zoom ${zoom}`)
-      assert.equal(width, Math.floor(contentWidth(columns, zoom)))
-      assert.ok(width <= available, `${view} ${available}: ${width} fits`)
-      if (view === 'list') assert.equal(columns, 1)
-    }
-    const { width } = layout('grid', available)
-    assert.ok(width >= previous, `grid width never shrinks as space grows (${available})`)
-    previous = width
+test('the preview fills its space and zooms out only below a screen\'s minimum width', () => {
+  for (let available = 200; available <= 3000; available += 7) {
+    const { zoom, width } = layout(available)
+    assert.equal(width, available)
+    assert.ok(zoom > 0 && zoom <= 1)
+    // A screen at its minimum width, zoomed, never exceeds the space.
+    if (zoom < 1) assert.ok(MIN_WIDTH * zoom + 32 <= available + 0.01, `${available}`)
   }
-  // Two 800px screens at half size need 2 × 400 + 16 gap + 2 × 16 padding = 848px.
-  assert.deepEqual(layout('grid', 600), { columns: 1, zoom: 0.71, width: 600 })
-  assert.deepEqual(layout('grid', 847), { columns: 1, zoom: 1, width: 832 })
-  assert.deepEqual(layout('grid', 848), { columns: 2, zoom: 0.5, width: 848 })
-  assert.deepEqual(layout('grid', 1248), { columns: 2, zoom: 0.75, width: 1248 })
-  assert.deepEqual(layout('grid', 1700), { columns: 2, zoom: 1, width: 1648 })
-  // A 360px phone: one column, below half size, filling the width.
-  assert.deepEqual(layout('grid', 358), { columns: 1, zoom: 0.4074, width: 357 })
-  // Two columns at most: past actual size the preview stops growing.
-  assert.deepEqual(layout('grid', 4000), { columns: 2, zoom: 1, width: 1648 })
-  // Once screens reach actual size they never shrink again.
-  for (let available = 1648; available <= 4000; available += 5) assert.equal(layout('grid', available).zoom, 1, `${available}`)
-  assert.deepEqual(layout('list', 1700), { columns: 1, zoom: 1, width: 832 })
-  // Below actual size the preview fills the space exactly.
-  for (const available of [500, 900, 1300]) assert.ok(available - layout('grid', available).width <= 1, `${available} filled`)
-  assert.equal(DESIGN_WIDTH, 800)
+  assert.equal(layout(MIN_WIDTH + 32).zoom, 1)
+  assert.equal(layout(2400).zoom, 1)
+  // A 360px phone: screens zoom out to fit.
+  assert.deepEqual(layout(358), { zoom: 0.5093, width: 358 })
 })
 
 test('the URL hash round-trips and rejects junk', () => {
