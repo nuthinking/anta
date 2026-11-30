@@ -5,14 +5,13 @@ title: Principles
 
 # Principles
 
-Anta is a component system for technical products: consoles, developer tools,
-and data-heavy applications. These principles decide what Anta includes and
-what it leaves to your application.
+Anta is a design system for web apps. These principles decide what Anta
+includes and what it leaves to your application.
 
-## Build for technical products
+## Powerful components
 
-Anta starts from screens that show a large amount of data and change while
-people read them, such as logs, traces, test results, and metrics.
+Anta components ship with their behavior and a default style, so they work
+without configuration.
 
 - [Virtual scroll](/virtual-scroll/) shows lists of any length, follows a
   growing list, and marks rows on the scrollbar.
@@ -22,11 +21,12 @@ people read them, such as logs, traces, test results, and metrics.
 - [Capture](/capture/) gives custom tables and plots wheel, pan, and pointer
   input.
 
-Anta requires Chrome or Edge 135, Safari 17.4, or Firefox 136, or later, and
-ships no baseline polyfills. Check [browser support](/install/#browser-support)
-before you adopt Anta for people on older browsers.
+Components render semantic HTML styled with plain CSS, with no CSS-in-JS
+runtime and few wrapper elements. Web components never mutate their own
+attributes, so a renderer finds each element as it wrote it. State that an
+element computes reaches CSS through `:state()` selectors.
 
-## Serve great design
+## Customization
 
 The look of a product belongs to its designer. Anta defines behavior, keyboard
 interaction, and accessibility semantics. Color, typography, shape, and density
@@ -43,21 +43,34 @@ stay open.
 The package includes two example themes, Antune and Antithesis. See
 [Theming](/theming/) for their licenses and for the tokens a theme can set.
 
-## Leave the DOM to the application
+Anta is built on web components. Typed JSX wrappers add React and Preact
+support, and the same components work in server-rendered and plain HTML. A
+renderer can run in a worker; see
+[server and worker rendering](/install/#server-and-worker-rendering).
 
-Web components in `@antadesign/anta` never mutate their own attributes. A
-renderer finds each element as it wrote it. State that an element computes
-reaches CSS through `:state()` selectors.
+Anta requires Chrome or Edge 135, Safari 17.4, or Firefox 136, or later, and
+ships no baseline polyfills. Check [browser support](/install/#browser-support)
+before you adopt Anta for people on older browsers.
 
-- The same components work in React, Preact, server-rendered HTML, and plain
-  HTML.
-- A renderer can run in a worker. See
-  [server and worker rendering](/install/#server-and-worker-rendering).
-- Virtual scroll keeps scrolling, row measurement, and scrollbars on the
-  browser thread while rows render in a worker, so scrolling does not wait for
-  the rows.
+## AI enablement
 
-## Test with generated states and actions
+Anta's documentation is written for AI agents as well as for people.
+
+- The npm package includes Markdown documentation that matches the installed
+  version. [AI setup](/install/#ai-setup) shows the instruction to add to your
+  agent configuration.
+- The [web documentation index](/llms.txt) lists every page for tools without
+  local file access.
+- TypeScript declarations type every wrapper's props and events, so an agent can
+  check its code against the installed API.
+
+## Correctness
+
+Anta components behave the same way across interactions, component states, and
+edge cases. Interactive components support keyboard navigation, visible focus,
+and screen readers through native elements and ARIA semantics. The
+[accessibility](/accessibility/) page checks the contrast of the active theme's
+text and background tokens.
 
 Button, Input, Select, Dialog, Plot, and other controls run in a property-based
 test campaign. It uses two open-source testing tools from

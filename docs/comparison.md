@@ -1,7 +1,6 @@
 # Comparison
 
-Anta is a component system for technical products: consoles, developer tools,
-and data-heavy applications. Compare its frameworks, styling, license, browser
+Anta is a design system for web apps. Compare its frameworks, styling, license, browser
 support, download size, and component coverage with other component systems.
 [Principles](./principles.md) describes what Anta includes and what it leaves to
 your application.
@@ -45,7 +44,7 @@ download costs.
 
 ### Anta
 
-[Anta](https://anta.design). Components for technical products, delivered as web components with React and Preact wrappers.
+[Anta](https://anta.design). A design system for web apps, delivered as web components with React and Preact wrappers.
 
 | Field | Value |
 | --- | --- |
