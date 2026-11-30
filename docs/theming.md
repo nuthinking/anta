@@ -212,17 +212,18 @@ unlayered CSS overrides them without `!important`.
 ## Color adjustments
 
 A component keeps a seed color where it can and adjusts it where it would be
-hard to read. Three limits decide how far. Pick any color and drag the limits to
-see what changes. The preview uses Anta's default styles, without a theme.
+hard to read. Three settings decide how far. Pick any color and adjust the
+settings to see what changes. The preview uses Anta's default styles, without a
+theme.
 
 The limits and their defaults:
 
 | Limit | Variable | Default light | Default dark | Meaning |
 | --- | --- | --- | --- | --- |
-| Button lightness | `--anta-solid-l-min` | `0.42` | `0.38` | How dark or light a filled button, checkbox or switch may be. A wide range keeps more of your color. A narrower one makes fills stand out more from the page. |
-| Button lightness | `--anta-solid-l-max` | `0.85` | `0.8` | How dark or light a filled button, checkbox or switch may be. A wide range keeps more of your color. A narrower one makes fills stand out more from the page. |
-| Text lightness | `--anta-fg-l-min` | `0.3` | `0.86` | How dark or light colored text and links may be. The end nearest the page color decides how readable toned text is. |
-| Text lightness | `--anta-fg-l-max` | `0.46` | `0.92` | How dark or light colored text and links may be. The end nearest the page color decides how readable toned text is. |
+| Button lightness | `--anta-solid-l-min` | `0.42` | `0.38` | How dark or light a filled button, checkbox, radio, switch, or tag may be. A wide range keeps more of your color. A narrower one makes fills stand out more from the page. |
+| Button lightness | `--anta-solid-l-max` | `0.85` | `0.8` | How dark or light a filled button, checkbox, radio, switch, or tag may be. A wide range keeps more of your color. A narrower one makes fills stand out more from the page. |
+| Text lightness | `--anta-fg-l-min` | `0.3` | `0.86` | How dark or light toned text may be, such as Text, Title, and the labels of lighter Button styles. The end nearest the page color decides how readable it is. |
+| Text lightness | `--anta-fg-l-max` | `0.46` | `0.92` | How dark or light toned text may be, such as Text, Title, and the labels of lighter Button styles. The end nearest the page color decides how readable it is. |
 | Label color | `--anta-on-solid-flip` | `0.72` | `0.72` | The label on a filled button is white on darker fills and dark on lighter ones. This sets where it switches. |
 
 The limits are OKLCH lightness values from 0 to 1. They apply to every colored
@@ -230,14 +231,18 @@ seed and to a custom `tone` color on Button, Checkbox, Radio, Switch, and Tag.
 Tinted backgrounds and borders keep a fixed lightness. Chroma follows the seed
 up to a cap, so a muted seed gives a muted tone.
 
-Set the limits in your theme, separately for light and dark mode:
+Set the limits in your theme with the selectors Anta uses. A value set on
+`:root` also applies in dark mode unless `.dark` sets it again, so set each
+changed limit in both blocks:
 
 ```css
-:root {
+:root,
+.light {
   --anta-solid-l-max: 0.7; /* darken light seeds further on buttons */
 }
 
 .dark {
+  --anta-solid-l-max: 0.8; /* keep the dark-mode default */
   --anta-solid-l-min: 0.45; /* keep dark seeds visible on a dark page */
 }
 ```

@@ -34,6 +34,11 @@
   padding-inline: 1px;
 }
 
+.swatchButton[aria-pressed="true"] .swatch {
+  outline: 1.5px solid var(--text-1);
+  outline-offset: 1px;
+}
+
 /* The light and dark toggle sits at the end of the picker row. */
 .scheme {
   margin-inline-start: auto;
@@ -98,14 +103,26 @@
 }
 
 .values code {
+  /* The CSS code blocks' syntax colors: github-light, and tokyo-night in dark
+     mode (site/lib/expressive-code-config.mjs). */
+  --ca-code-property: #ae4b07;
+  --ca-code-punctuation: #24292e;
+  --ca-code-number: #005cc5;
+
   inline-size: fit-content;
   font-family: var(--monospace);
   font-size: var(--font-size-small);
   color: var(--text-2);
 }
 
-.values span {
-  color: var(--link-color);
+.property { color: var(--ca-code-property); }
+.punctuation { color: var(--ca-code-punctuation); }
+.number { color: var(--ca-code-number); }
+
+:global(.dark) .values code {
+  --ca-code-property: #c0caf5;
+  --ca-code-punctuation: #89ddff;
+  --ca-code-number: #ff9e64;
 }
 
 .preview {

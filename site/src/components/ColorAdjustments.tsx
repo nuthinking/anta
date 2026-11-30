@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import chroma from 'chroma-js'
 import { Button, Slider } from '@antadesign/anta'
 import ColorPicker from './ColorPicker'
-import { LIMITS, PREVIEW_MESSAGE, PREVIEW_READY, SWATCHES, type Limit } from './color-adjustments'
+import { LIMITS, PREVIEW_MESSAGE, PREVIEW_READY, PREVIEW_REQUEST, SWATCHES, type Limit } from './color-adjustments'
 import styles from './ColorAdjustments.module.css'
 
 /**
@@ -61,7 +61,8 @@ function LimitControl({ limit, values, defaults, seed, seedL, onChange }: LimitP
   // control, since the label follows the fill.
   const fillL = clamp(values['--anta-solid-l-min'], seedL, values['--anta-solid-l-max'])
   const dotL = limit.key === 'flip' ? fillL : seedL
-  const dotColor = limit.key === 'flip' ? `oklch(from ${seed} ${fillL} c h)` : seed
+  const fillC = `min(calc(c * ${values['--anta-solid-c-scale']}), ${values['--anta-solid-c-max']})`
+  const dotColor = limit.key === 'flip' ? `oklch(from ${seed} ${fillL} ${fillC} h)` : seed
 
   return (
     <section className={styles.limit}>
@@ -97,7 +98,9 @@ function LimitControl({ limit, values, defaults, seed, seedL, onChange }: LimitP
       <div className={styles.values}>
         {limit.variables.map((name) => (
           <code key={name}>
-            {name}: <span>{fmt(values[name])}</span>
+            <span className={styles.property}>{name}</span>
+            <span className={styles.punctuation}>: </span>
+            <span className={styles.number}>{fmt(values[name])}</span>
           </code>
         ))}
       </div>
@@ -158,6 +161,7 @@ export default function ColorAdjustments() {
                 priority="quaternary"
                 className={styles.swatchButton}
                 aria-label={swatch.label}
+                aria-pressed={seed.toLowerCase() === swatch.color ? 'true' : 'false'}
                 onClick={() => {
                   setSeed(swatch.color)
                   setPickerKey((k) => k + 1)
@@ -198,7 +202,13 @@ export default function ColorAdjustments() {
       <section className={styles.limit}>
         <h3>Preview</h3>
         <div className={styles.preview}>
-          <iframe ref={frame} src="/color-adjustments-preview/" title="Component preview" style={{ height: `${height}px` }} />
+          <iframe
+            ref={frame}
+            src="/color-adjustments-preview/"
+            title="Component preview"
+            style={{ height: `${height}px` }}
+            onLoad={() => frame.current?.contentWindow?.postMessage({ type: PREVIEW_REQUEST }, location.origin)}
+          />
         </div>
       </section>
     </div>

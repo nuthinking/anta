@@ -20,14 +20,14 @@ export const LIMITS: Limit[] = [
     key: 'solid',
     title: 'Button lightness',
     description:
-      'How dark or light a filled button, checkbox or switch may be. A wide range keeps more of your color. A narrower one makes fills stand out more from the page.',
+      'How dark or light a filled button, checkbox, radio, switch, or tag may be. A wide range keeps more of your color. A narrower one makes fills stand out more from the page.',
     variables: ['--anta-solid-l-min', '--anta-solid-l-max'],
   },
   {
     key: 'fg',
     title: 'Text lightness',
     description:
-      'How dark or light colored text and links may be. The end nearest the page color decides how readable toned text is.',
+      'How dark or light toned text may be, such as Text, Title, and the labels of lighter Button styles. The end nearest the page color decides how readable it is.',
     variables: ['--anta-fg-l-min', '--anta-fg-l-max'],
   },
   {
@@ -54,3 +54,7 @@ export const SWATCHES = [
 /** Messages between the demo and its unthemed preview document. */
 export const PREVIEW_MESSAGE = 'anta-color-adjustments'
 export const PREVIEW_READY = 'anta-color-adjustments-ready'
+export const PREVIEW_REQUEST = 'anta-color-adjustments-request'
+
+/** Internal chroma limits the preview also reports, so the label dot matches the real fill. */
+export const CHROMA_VARIABLES = ['--anta-solid-c-scale', '--anta-solid-c-max']
