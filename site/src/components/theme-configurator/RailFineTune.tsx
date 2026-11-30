@@ -5,12 +5,13 @@
  */
 import { useState } from 'preact/hooks'
 import { Banner, Button, Expander, Slider } from '@antadesign/anta'
-import { ALL, CHOICES, editKey, type Level, type Mode, type ThemeState } from './model.ts'
+import { ALL, CHOICES, type Level, type Mode, type ThemeState } from './model.ts'
 import { familyDecls, globalLimits, lineChanged, renderTheme } from './generate.ts'
 import { choicesFor, resetFamily, selectedLevel, setChoice, setEdit } from './match.ts'
 import type { LimitVar } from './templates.ts'
 import { Seg, type Update } from './controls.tsx'
 import CodeEditor from './CodeEditor.tsx'
+import { LIMITS } from '../color-adjustments.ts'
 import { readCss } from './css-lines.ts'
 import { templates, templatesFor } from './sources.ts'
 import type { Templates } from './templates.ts'
@@ -47,7 +48,7 @@ function cssText(state: ThemeState, family: string, mode: Mode): string {
     .join('\n\n')
 }
 
-/** Color limits and CSS edit one mode at a time: the one the preview shows. */
+/** Color adjustments and CSS edit one mode at a time: the one the preview shows. */
 const modeNote = (mode: Mode) => `${mode === 'dark' ? 'Dark' : 'Light'} mode. Switch the preview to edit the other.`
 
 /** The browser's own color check, for marking invalid colors. */
@@ -95,22 +96,12 @@ function CssBlock({ state, update, family, mode }: { state: ThemeState; update: 
   )
 }
 
-const LIMIT_GROUPS: { title: string; rows: { label: string; vars: [LimitVar] | [LimitVar, LimitVar]; min: number; max: number }[] }[] = [
-  { title: 'Solid fills', rows: [
-    { label: 'Lightness', vars: ['--anta-solid-l-min', '--anta-solid-l-max'], min: 0, max: 1 },
-    { label: 'Hover shift', vars: ['--anta-solid-l-hover'], min: -0.3, max: 0.3 },
-    { label: 'Pressed shift', vars: ['--anta-solid-l-active'], min: -0.3, max: 0.3 },
-    { label: 'Chroma cap', vars: ['--anta-solid-c-max'], min: 0, max: 0.4 },
-  ] },
-  { title: 'Labels on fills', rows: [{ label: 'Dark above', vars: ['--anta-on-solid-flip'], min: 0, max: 1 }] },
-  { title: 'Toned text', rows: [
-    { label: 'Lightness', vars: ['--anta-fg-l-min', '--anta-fg-l-max'], min: 0, max: 1 },
-    { label: 'Hover shift', vars: ['--anta-fg-l-hover'], min: -0.3, max: 0.3 },
-    { label: 'Chroma cap', vars: ['--anta-fg-c-max'], min: 0, max: 0.4 },
-  ] },
-]
-
-/** Named controls for All components' limits, in the previewed mode. */
+/**
+ * The three color adjustments of the theming page's "Color adjustments"
+ * section, under the same names, for All components in the previewed mode.
+ * They set the five documented limits. Hover and press offsets and chroma
+ * stay with the choices above and the CSS below.
+ */
 function LimitControls({ state, update, mode }: { state: ThemeState; update: Update; mode: Mode }) {
   const limits = globalLimits(t, state)[mode]
   const defaults = t.limits[mode]
@@ -120,35 +111,30 @@ function LimitControls({ state, update, mode }: { state: ThemeState; update: Upd
 
   return (
     <>
-      {LIMIT_GROUPS.map((group) => (
-        <div key={group.title} className={styles.fullRow}>
-          <h4 className={styles.groupHeader}>{group.title}</h4>
-          {group.rows.map((row) => {
-            const value = row.vars.length === 2 ? ([limits[row.vars[0]], limits[row.vars[1]]] as [number, number]) : limits[row.vars[0]]
-            // Amber marks a hand edit; a value moved by a choice stays plain.
-            const edited = row.vars.some((v) => state.edits[ALL]?.[mode]?.[editKey('root', v)] !== undefined)
-            return (
-              <Slider
-                key={row.label}
-                label={<span className={edited ? styles.edited : undefined}>{row.label}</span>}
-               
-                min={row.min}
-                max={row.max}
-                step={0.01}
-                value={value}
-                valueDisplay="end"
-                onValueChange={(_e: unknown, attrs: { value: number | [number, number] }) => {
-                  const v = attrs.value
-                  set(Array.isArray(v) ? [[row.vars[0], v[0]], [row.vars[1] as LimitVar, v[1]]] : [[row.vars[0], v]])
-                }}
-              />
-            )
-          })}
-          {group.title === 'Labels on fills' && flip > defaults['--anta-on-solid-flip'] && (
-            <Banner tone="warning" message={`White labels stay on fills up to lightness ${round(flip)}. WCAG 2 rates white text below 4.5:1 on fills lighter than about 0.58; Anta uses ${defaults['--anta-on-solid-flip']}.`} />
-          )}
-        </div>
-      ))}
+      {LIMITS.map((limit) => {
+        const vars = limit.variables as LimitVar[]
+        const value = vars.length === 2 ? ([limits[vars[0]], limits[vars[1]]] as [number, number]) : limits[vars[0]]
+        // Amber marks a value that differs from the theme's own.
+        const edited = vars.some((v) => limits[v] !== defaults[v])
+        return (
+          <Slider
+            key={limit.key}
+            label={<span className={edited ? styles.edited : undefined} title={limit.description}>{limit.title}</span>}
+            min={0}
+            max={1}
+            step={0.01}
+            value={value}
+            valueDisplay="end"
+            onValueChange={(_e: unknown, attrs: { value: number | [number, number] }) => {
+              const v = attrs.value
+              set(Array.isArray(v) ? [[vars[0], v[0]], [vars[1], v[1]]] : [[vars[0], v]])
+            }}
+          />
+        )
+      })}
+      {flip > defaults['--anta-on-solid-flip'] && (
+        <Banner tone="warning" message={`White labels stay on fills up to lightness ${round(flip)}. WCAG 2 rates white text below 4.5:1 on fills lighter than about 0.58; the default is ${defaults['--anta-on-solid-flip']}.`} />
+      )}
     </>
   )
 }
@@ -177,12 +163,12 @@ function FamilyPanel({ state, update, family, mode }: { state: ThemeState; updat
       ))}
       {offered.length > 0 && (
         <p className={styles.hint}>
-          {family === ALL ? 'The choices are presets for the color limits below.' : 'These choices set the limits below, for this entry only.'}
+          {family === ALL ? 'These apply to every component.' : 'These apply to this component only.'}
         </p>
       )}
       {family === ALL && (
         <div className={styles.fullRow}>
-          <Expander title="Color limits" priority="tertiary" open={limitsOpen} onStateChange={(_e: unknown, d: { next: boolean }) => setLimitsOpen(d.next)}>
+          <Expander title="Color adjustments" priority="tertiary" open={limitsOpen} onStateChange={(_e: unknown, d: { next: boolean }) => setLimitsOpen(d.next)}>
             <div className={styles.nestedForm}>
               <LimitControls state={state} update={update} mode={mode} />
               <p className={styles.hint}>{modeNote(mode)}</p>

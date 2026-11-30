@@ -299,6 +299,10 @@ package changes.
   and `.dark`; an entry's own limits go on its component's selectors, with
   `.dark` copies. This keeps a theme readable: a State change is a few
   variable lines, not every component's hover rules.
+- **Color adjustments match the docs section.** All components' sliders are
+  the three settings of the theming page's "Color adjustments" section (Button
+  lightness, Text lightness, Label color), read from `color-adjustments.ts` so
+  the names stay the same. They set the five documented limits only.
 - **Neutral and Status follow the brand by default.** Tinted neutral turns
   the base's neutral with the brand hue; Status (`harmonizedStatus`) moves each
   status color at most 8° in hue and 15% in chroma toward the brand, relative
