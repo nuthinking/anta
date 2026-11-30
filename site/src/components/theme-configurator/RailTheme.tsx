@@ -89,8 +89,8 @@ export default function RailTheme({ state, update, onBase, onWebsite, pickerRev 
    * the pad and HEX/RGB/HSL/OKLCH entry. It reads `value` only at mount, so
    * `pickerRev` remounts it after outside changes such as Reset.
    */
-  const picker = (tone: keyof ThemeState['seeds'], label: string) => (
-    <Field key={tone} label={label} inline>
+  const picker = (tone: keyof ThemeState['seeds'], label: string, action?: any) => (
+    <Field key={tone} label={label} action={action}>
       <ColorPicker key={pickerKey(tone)} size="medium" layout="bare" label={label} value={pickerValue(tone)} onChange={(hex: string) => setSeed(tone, hex.slice(0, 7))} />
     </Field>
   )
@@ -109,27 +109,24 @@ export default function RailTheme({ state, update, onBase, onWebsite, pickerRev 
       </Section>
 
       <Section title="Color">
-        {picker('brand', 'Brand')}
         {/* Reading a website needs the dev server's headless browser; the deployed docs are static. */}
-        {import.meta.env.DEV && (
-          <>
-            <Button priority="quaternary" size="small" paddingless className={styles.fieldAction} onClick={() => setWebsiteOpen(true)}>Pick from website</Button>
-            <FromWebsite open={websiteOpen} onOpenChange={setWebsiteOpen} onApply={onWebsite} />
-          </>
-        )}
+        {picker('brand', 'Brand', import.meta.env.DEV && (
+          <Button priority="quaternary" size="small" paddingless onClick={() => setWebsiteOpen(true)}>Pick from website</Button>
+        ))}
+        {import.meta.env.DEV && <FromWebsite open={websiteOpen} onOpenChange={setWebsiteOpen} onApply={onWebsite} />}
         <Seg label="Neutral" options={['Grey', 'Tinted', 'Custom']}
           value={['grey', 'tinted', 'custom'].indexOf(state.neutral)}
           onChange={(i) => update((s) => ({ ...s, neutral: (['grey', 'tinted', 'custom'] as const)[i] }))} />
         {state.neutral === 'custom' && picker('neutral', 'Neutral')}
         <Seg label="Intensity" options={['Muted', 'Balanced', 'Vivid']} value={shipped ? levelOf(state, ALL, 'color') : intensityLevel(t, state)}
           onChange={(i) => update((s) => setIntensity(t, s, i as Level))} />
-        <Field label="Status" inline>
-          <div className={styles.statusRow}>
-            {/* Hidden while editing: the pickers below show the same colors. */}
-            {/* The colors in use: following the brand, with Intensity applied. */}
-            {!statusOpen && <span className={styles.swatches}>{STATUS.map((tone) => <span key={tone} className={styles.swatch} title={tone} style={{ background: inUse[tone] }} />)}</span>}
-            <Button priority="quaternary" className={styles.statusAction} onClick={() => setStatusOpen(!statusOpen)}>{statusOpen ? 'Done' : 'Edit'}</Button>
-          </div>
+        <Field label="Status" action={statusOpen
+          // While editing, Done is the way out, so it is the prominent action.
+          ? <Button tone="brand" priority="primary" size="small" onClick={() => setStatusOpen(false)}>Done</Button>
+          : <Button priority="quaternary" size="small" paddingless onClick={() => setStatusOpen(true)}>Edit</Button>}>
+          {/* The colors in use: following the brand, with Intensity applied.
+              Hidden while editing: the pickers below show the same colors. */}
+          {!statusOpen && <span className={styles.swatches}>{STATUS.map((tone) => <span key={tone} className={styles.swatch} title={tone} style={{ background: inUse[tone] }} />)}</span>}
         </Field>
         {statusOpen && STATUS.map((tone) => picker(tone, tone[0].toUpperCase() + tone.slice(1)))}
         {statusOpen && statusOverridden && (
@@ -138,7 +135,7 @@ export default function RailTheme({ state, update, onBase, onWebsite, pickerRev 
       </Section>
 
       <Section title="Type">
-        <Field label="Font" inline>
+        <Field label="Font">
           <Select aria-label="Font" value={state.type.font}
             options={FONTS.map((f) => ({ value: f.id, label: f.id === 'default' && shipped ? SITE_FONT[state.base] : f.label }))}
             onValueChange={(v: FontId | null) => v && update((s) => ({ ...s, type: { ...s.type, font: v } }))} />

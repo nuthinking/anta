@@ -1,7 +1,6 @@
 /**
- * Small controls shared by the configurator's panel. A row puts its label
- * above the control, or beside it (one third to two thirds) when the control
- * is compact enough: one field, or a choice between two options.
+ * Small controls shared by the configurator's panel. Every row puts its label
+ * above a full-width control.
  */
 import { Tabs } from '@antadesign/anta'
 import type { ThemeState } from './model.ts'
@@ -9,20 +8,23 @@ import styles from './ThemeConfigurator.module.css'
 
 export type Update = (fn: (s: ThemeState) => ThemeState) => void
 
-/** One form row. `inline` puts the label beside the control instead of above it. */
-export function Field({ label, children, edited, inline }: { label: string; children: any; edited?: boolean; inline?: boolean }) {
+/** One form row: a label above its control. `action` sits at the end of the label's line. */
+export function Field({ label, children, edited, action }: { label: string; children: any; edited?: boolean; action?: any }) {
   return (
-    <div className={inline ? `${styles.field} ${styles.fieldInline}` : styles.field}>
-      <span className={edited ? `${styles.fieldLabel} ${styles.edited}` : styles.fieldLabel}>{label}</span>
-      <div className={styles.fieldControl}>{children}</div>
+    <div className={styles.field}>
+      <div className={styles.fieldHead}>
+        <span className={edited ? `${styles.fieldLabel} ${styles.edited}` : styles.fieldLabel}>{label}</span>
+        {action}
+      </div>
+      {/* A row can be a label and action only, such as Status while its pickers are open. */}
+      {children ? <div className={styles.fieldControl}>{children}</div> : null}
     </div>
   )
 }
 
 /**
  * A segmented choice. `value` is an option index, or null when the current
- * CSS matches no option. Two options fit beside the label; three need the
- * full row.
+ * CSS matches no option.
  */
 export function Seg({ label, options, value, onChange, disabled }: {
   label: string
@@ -32,7 +34,7 @@ export function Seg({ label, options, value, onChange, disabled }: {
   disabled?: boolean
 }) {
   return (
-    <Field label={label} inline={options.length <= 2}>
+    <Field label={label}>
       <Tabs
         fill
         label={label}

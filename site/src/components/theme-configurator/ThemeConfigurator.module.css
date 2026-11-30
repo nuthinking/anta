@@ -151,21 +151,13 @@
   color: var(--text-3);
 }
 
-/* Form rows: a label above its control, both full width. The 300px panel
-   leaves no room for a label column beside three-way choices. */
+/* Form rows: a label above its control, both full width. */
 .form {
-  /* One gap for the segmented choices and the inline-row grid, so an inline
-     control starts exactly where a three-option choice's second option does. */
-  --_segment-gap: 3px;
-
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 8px 12px 12px;
   min-width: 0;
-}
-.form a-tabs {
-  --tabs-gap: var(--_segment-gap);
 }
 /* Rows inside a nested expander keep the form's 12px rhythm. */
 .nestedForm {
@@ -177,18 +169,6 @@
   display: grid;
   gap: 4px;
   min-width: 0;
-}
-/* Compact rows: the label column is one option of a three-option choice, so
-   inline controls line up with that choice's second option. The spacing is
-   the label's right padding, not a column gap. */
-.fieldInline {
-  /* One option of a three-option choice plus its gap. */
-  grid-template-columns: calc((100% + var(--_segment-gap)) / 3) minmax(0, 1fr);
-  align-items: center;
-  gap: 0;
-}
-.fieldInline > .fieldLabel {
-  padding-inline-end: 8px;
 }
 /* Three-way choices span the 300px panel. Tighter tab padding keeps their
    labels whole at the default size, as the Playground sets its own tab
@@ -221,11 +201,13 @@
 .textAction {
   justify-self: start;
 }
-/* A small link-style action under a field's value, at the row's right edge.
-   The form's 12px gap is too loose for it: it belongs to the field above. */
-.fieldAction {
-  justify-self: end;
-  margin-top: -6px;
+/* A field's label, with an optional small action at the end of its line. */
+.fieldHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
 }
 .hint {
   grid-column: 1 / -1;
@@ -293,18 +275,9 @@
   border-radius: 3px;
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--text-1) 15%, transparent);
 }
-.statusRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
 .swatches {
   display: flex;
   gap: 4px;
-}
-.statusAction {
-  margin-inline-start: auto;
 }
 /* Status swatches match the 20px swatch inside the color pickers' fields. */
 .swatch {
