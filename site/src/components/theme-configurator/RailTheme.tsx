@@ -113,7 +113,7 @@ export default function RailTheme({ state, update, onBase, onWebsite, pickerRev 
         {/* Reading a website needs the dev server's headless browser; the deployed docs are static. */}
         {import.meta.env.DEV && (
           <>
-            <Button priority="quaternary" paddingless className={styles.textAction} onClick={() => setWebsiteOpen(true)}>From website…</Button>
+            <Button priority="quaternary" size="small" paddingless className={styles.fieldAction} onClick={() => setWebsiteOpen(true)}>Pick from website</Button>
             <FromWebsite open={websiteOpen} onOpenChange={setWebsiteOpen} onApply={onWebsite} />
           </>
         )}

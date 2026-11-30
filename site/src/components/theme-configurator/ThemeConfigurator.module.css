@@ -221,6 +221,12 @@
 .textAction {
   justify-self: start;
 }
+/* A small link-style action under a field's value, at the row's right edge.
+   The form's 12px gap is too loose for it: it belongs to the field above. */
+.fieldAction {
+  justify-self: end;
+  margin-top: -6px;
+}
 .hint {
   grid-column: 1 / -1;
   margin: 0;
