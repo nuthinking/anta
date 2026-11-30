@@ -77,7 +77,7 @@ export const SYSTEMS: System[] = [
     anta: true,
     version: '@antadesign/anta 0.3.26',
     docs: 'https://anta.design',
-    tagline: 'Components for technical products, delivered as web components with React and Preact wrappers.',
+    tagline: 'A design system for web apps, delivered as web components with React and Preact wrappers.',
     kind: 'Styled web components + JSX wrappers',
     frameworks: 'Web components',
     frameworksNote: 'React and Preact wrappers',

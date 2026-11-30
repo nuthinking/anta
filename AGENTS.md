@@ -13,20 +13,23 @@ This pnpm workspace contains five publishable packages and one private site:
 
 ## Positioning and principles
 
-Anta is a component system for technical products: consoles, developer tools,
-and data-heavy applications. `site/src/pages/principles.mdx` is the public
-source for its principles:
+Anta is a design system for web apps. `site/src/pages/principles.mdx` is the
+public source for its principles:
 
-- Build for technical products.
-- Serve great design. Anta defines behavior and accessibility; the look stays
-  open to the application's designer.
-- Leave the DOM to the application.
-- Test with generated states and actions.
+- Powerful components.
+- Customization. Anta defines behavior and accessibility; the look stays open
+  to the application's designer.
+- AI enablement.
+- Correctness.
+
+Do not narrow the audience to a product category such as technical or
+data-heavy products; Anta targets web apps in general.
 
 Check public copy, examples, themes, and component proposals against them. The
 positioning sentence also appears on the homepage (`site/src/pages/index.astro`),
-in `site/lib/llms/index-content.mjs`, in the `DocsLayout.astro` description, and
-in the README introduction. Change them together.
+in `site/lib/llms/index-content.mjs`, in the `DocsLayout.astro` description, on
+the comparison page and its Anta tagline in `comparison-data.ts`, and in the
+README introduction. Change them together.
 
 ## Task routing
 
