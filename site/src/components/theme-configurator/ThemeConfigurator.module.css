@@ -25,15 +25,17 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border: 1px solid var(--border-4);
+  /* The outline matches the site's previews (Preview.astro): the tinted `--border-5`. */
+  border: 1px solid var(--border-5);
   border-radius: 8px;
   background: var(--bg-pane);
   overflow: hidden;
 }
-/* One seam: the panel keeps its right border, the preview drops its left.
+/* One seam, owned by the preview: the panel drops its right border.
    `clip`, not `hidden`: a hidden box would become the scroll container and
    stop the controls from sticking to the window. */
 .panel {
+  border-right: 0;
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
   overflow: clip;
@@ -50,10 +52,10 @@
 .stacked .panelSticky {
   position: static;
 }
+/* The preview box also takes the site previews' `--bg-canvas` background. */
 .preview {
   position: relative;
-  background: var(--bg-base);
-  border-left: 0;
+  background: var(--bg-canvas);
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
@@ -106,7 +108,7 @@
 
 /* Sections divide like the Playground's example list. */
 .section {
-  border-bottom: 1px solid var(--border-4);
+  border-bottom: 1px solid var(--border-5);
 }
 /* Group captions, uppercase like the site's navigation group headings and
    Anta's menu group labels. The preview's screen captions share this spec. */
@@ -131,7 +133,7 @@
 }
 .intro {
   padding: 10px 12px;
-  border-bottom: 1px solid var(--border-4);
+  border-bottom: 1px solid var(--border-5);
 }
 .section a-expander {
   display: block;
@@ -251,7 +253,7 @@
 .fromWebsiteShot {
   display: block;
   width: 100%;
-  border: 1px solid var(--border-4);
+  border: 1px solid var(--border-5);
   border-radius: 6px;
 }
 .websiteDialog {
@@ -346,10 +348,10 @@
   height: auto;
 }
 .stacked .panel {
+  border-right: 1px solid var(--border-5);
+  border-bottom: 0;
   border-radius: 8px 8px 0 0;
 }
 .stacked .preview {
-  border-left: 1px solid var(--border-4);
-  border-top: 0;
   border-radius: 0 0 8px 8px;
 }
