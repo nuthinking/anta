@@ -1,7 +1,6 @@
 # Overview
 
-Anta is a component system for technical products: consoles, developer tools,
-and data-heavy applications. It combines global CSS tokens, framework-agnostic
+Anta is a design system for web apps. It combines global CSS tokens, framework-agnostic
 declarative web components, and JSX wrappers for dynamic state and conditional
 composition.
 

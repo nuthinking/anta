@@ -93,3 +93,25 @@
   background: var(--acp-color);
   box-shadow: 0 0 0 1px color-mix(in oklch, #000 40%, transparent);
 }
+
+/* Inline mode: the pad, hue strip, and hex row in place. */
+.inline {
+  display: grid;
+  gap: 10px;
+}
+
+.inlineRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.inlineHex {
+  inline-size: 132px;
+}
+
+.inlineHex::part(input) {
+  font-family: var(--monospace);
+  letter-spacing: 0;
+}

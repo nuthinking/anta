@@ -9,6 +9,7 @@ changes are not listed.
 
 - [InputNumber](/input-number/) is a number field built on the native number input. Drag across it to scrub the value, press its step buttons, or type. `value` and `onValueChange` use numbers, with `null` for an empty field.
 - [Input](/input-number/#web-component) accepts `scrub` and `steppers` attributes on `<a-input type="number">`, with `steppers`, `step`, `step-up`, and `step-down` parts.
+- [Color adjustment](/theming/#color-adjustments) variables are supported for themes: `--anta-solid-l-min` and `--anta-solid-l-max` limit fill lightness, `--anta-fg-l-min` and `--anta-fg-l-max` limit toned text lightness, and `--anta-on-solid-flip` sets where a fill's label turns dark.
 
 ### Changed
 

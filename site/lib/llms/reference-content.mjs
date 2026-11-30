@@ -2,6 +2,7 @@ import * as comparison from '../../src/components/comparison-data.ts'
 import { KINDS, TITLES, INTROS, TEXT_LINES, BACKGROUND_GUIDANCE, LINK_GUIDANCE, BORDER_GUIDANCE } from '../../src/components/color-reference.ts'
 import { SYSTEM_COLORS } from '../../src/components/system-colors.ts'
 import { SPECS, TONES, SEED, defaults, groupsOf } from '../../src/components/theming-lab-formulas.ts'
+import { LIMITS } from '../../src/components/color-adjustments.ts'
 import { ICON_SHAPES, ICON_SYNONYMS } from '../../../src/elements/a-icon.shapes.ts'
 
 const code = (value) => `\`${value}\``
@@ -119,6 +120,15 @@ ${groupsOf(spec).map(group => `#### ${group.label}\n\n${group.note ? `${group.no
   }).join('\n\n')}`
 }
 
+function colorAdjustments({ tokens }) {
+  const [light, dark] = [declarations(tokens, ':root'), declarations(tokens, '.dark')]
+  return `The limits and their defaults:
+
+${table(['Limit', 'Variable', 'Default light', 'Default dark', 'Meaning'], LIMITS.flatMap(limit => limit.variables.map(name => [
+    limit.title, code(name), code(light.get(name)), code(dark.get(name)), limit.description,
+  ])))}`
+}
+
 function htmlSpecimen({ specimen }) {
   const source = specimen.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/<style>[\s\S]*?<\/style>/g, '').trim()
   return `This specimen shows the native tags styled by \`reset.css\`:\n\n\`\`\`html\n${source}\n\`\`\``
@@ -133,6 +143,7 @@ const renderers = {
   IconDemo: iconCatalog,
   StickerDemo: stickerCatalog,
   ThemeConfigurator: themingLab,
+  ColorAdjustments: colorAdjustments,
   HtmlSpecimen: htmlSpecimen,
   AccessibilityMatrix: () => `The interactive matrix compares all five text levels with all five background levels for each tone in light and dark mode. It resolves the active CSS palette in the browser, composites transparent text over its background, and reports WCAG 2 contrast and APCA Lc.
 

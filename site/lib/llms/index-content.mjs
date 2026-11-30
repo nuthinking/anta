@@ -6,8 +6,7 @@ export const llmsGuidance = "Anta is designed for a clean DOM. Prefer the props 
 
 export const overview = `# Overview
 
-Anta is a component system for technical products: consoles, developer tools,
-and data-heavy applications. It combines global CSS tokens, framework-agnostic
+Anta is a design system for web apps. It combines global CSS tokens, framework-agnostic
 declarative web components, and JSX wrappers for dynamic state and conditional
 composition.
 
@@ -32,8 +31,7 @@ export function createLlmsIndex(catalog) {
 
   return `# Anta
 
-> Anta is a component system for technical products: consoles, developer tools, and
-> data-heavy applications. It provides design tokens, declarative web components, and
+> Anta is a design system for web apps. It provides design tokens, declarative web components, and
 > typed JSX wrappers. Use the same components in React, Preact via compat, plain HTML,
 > and custom JSX runtimes via \`configure()\`.
 > Published as \`@antadesign/anta\` on npm.

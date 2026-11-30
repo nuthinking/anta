@@ -91,7 +91,7 @@ export default defineConfig({
     },
     astroExpressiveCode(),
     mdx({ optimize: true }),
-    sitemap({ filter: (page) => !page.endsWith('/theme-preview/') && !page.includes('/internal/') }),
+    sitemap({ filter: (page) => !page.endsWith('/theme-preview/') && !page.endsWith('/color-adjustments-preview/') && !page.includes('/internal/') }),
     // Postprocessing needs the sitemap files written by the preceding hook.
     siteBuild(),
   ],

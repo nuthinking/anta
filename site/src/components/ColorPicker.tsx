@@ -16,6 +16,8 @@ import styles from './ColorPicker.module.css'
  * The in-gamut chroma limit lives in a Tooltip on the OKLCH C input. OKLCH
  * `[l, c, h]` is the source of truth; other models convert back via chroma-js.
  * Gamut math is done directly so the limit matches the browser.
+ * `inline` shows the HEX pad, hue Slider, and hex field in place, without the
+ * trigger, Menu, or other models. `children` follow the hex field on its row.
  */
 
 type Triple = [number, number, number]
@@ -223,6 +225,8 @@ export default function ColorPicker({
   alpha = false,
   size = 'small',
   layout = 'inline',
+  inline = false,
+  children,
 }: {
   value?: string
   /** Receives six-digit hex, or eight-digit hex for a translucent color. */
@@ -237,6 +241,10 @@ export default function ColorPicker({
   /** `inline` puts a monospace label left of a 230px field; `stacked` puts the label above a full-width field;
    *  `bare` is a full-width field whose label is only its accessible name, for forms that place labels themselves. */
   layout?: 'inline' | 'stacked' | 'bare'
+  /** Shows the HEX picker in place instead of behind a field. */
+  inline?: boolean
+  /** Content after the hex field in inline mode. */
+  children?: any
 }) {
   const [[l, c, h], setLch] = useState<Triple>(() => {
     try {
@@ -397,6 +405,44 @@ export default function ColorPicker({
     />
   ) : null
 
+  /** The hex field. The draft tracks every keystroke so the field shows what is
+   *  typed, but the color commits only on `change` (blur or Enter). Committing on
+   *  each keystroke let a valid intermediate such as `#5f4` round-trip through
+   *  `hex` and rewrite the field mid-edit. */
+  const hexField = (extra?: any) => (
+    <Input
+      size="small"
+      placeholder={alpha ? '#rrggbbaa' : '#rrggbb'}
+      {...extra}
+      value={hexDraft}
+      onValueChange={(e: any, at: any) => {
+        setHexDraft(at.value)
+        if (e.type === 'change' && chroma.valid(at.value)) {
+          setOklch(safeOklch(chroma(at.value).oklch(), h))
+          if (alpha) setA(chroma(at.value).alpha())
+        }
+      }}
+    />
+  )
+
+  if (inline) {
+    return (
+      <div className={styles.inline}>
+        {svPad}
+        {svHue}
+        {opacity}
+        <div className={styles.inlineRow}>
+          {hexField({
+            'aria-label': label,
+            className: styles.inlineHex,
+            leading: <span className={styles.swatch} style={vars({ width: '13px', height: '13px', borderRadius: '2px', '--acp-color': hex })} />,
+          })}
+          {children}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div style={{ display: layout === 'inline' ? 'inline-block' : 'block' }}>
       {/* Inline: re-template the host grid (the element supports this) to put the
@@ -441,25 +487,7 @@ export default function ColorPicker({
                 {svPad}
                 {svHue}
                 {opacity}
-                <div>
-                  <Input
-                    size="small"
-                    label="Hex"
-                    value={hexDraft}
-                    placeholder={alpha ? '#rrggbbaa' : '#rrggbb'}
-                    onValueChange={(e: any, at: any) => {
-                      // Draft tracks every keystroke so the field shows what's typed,
-                      // but the color commits only on `change` (blur / Enter). Committing
-                      // on each keystroke let a valid intermediate (e.g. `#5f4`) round-trip
-                      // through `hex` and rewrite the field mid-edit.
-                      setHexDraft(at.value)
-                      if (e.type === 'change' && chroma.valid(at.value)) {
-                        setOklch(safeOklch(chroma(at.value).oklch(), h))
-                        if (alpha) setA(chroma(at.value).alpha())
-                      }
-                    }}
-                  />
-                </div>
+                <div>{hexField({ label: 'Hex' })}</div>
               </div>
             </TabPanel>
             <TabPanel value="rgb">

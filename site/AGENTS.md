@@ -313,9 +313,10 @@ package changes.
   State change scales the hover and pressed shifts. Fill strength and Tint strength were removed because they
   rewrote component formulas line by line; a choice that needs that is out.
   Surfaces and Text offer no choices, since their limits cannot be scoped;
-  they are edited as CSS. The package still
-  treats these variables as internal (`src/AGENTS.md`); the configurator uses
-  them by decision. Seeds and role tokens stay unlayered, like `tokens.css`;
+  they are edited as CSS. The lightness limits are documented on the theming
+  page; the hover and active offsets and the chroma scale and cap are still
+  internal (`src/AGENTS.md`), and the configurator uses them by decision. Seeds
+  and role tokens stay unlayered, like `tokens.css`;
   component lines go in `@layer anta.theme`.
 - **The preview** is `/theme-preview/` (`ThemeScreens.tsx`) in an iframe, driven
   by `anta-theme-preview` messages carrying the theme, mode, CSS, view, and

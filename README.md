@@ -1,7 +1,6 @@
 # @antadesign/anta
 
-**Anta** is a component system for technical products: consoles, developer
-tools, and data-heavy applications. It provides design tokens, declarative web
+**Anta** is a design system for web apps. It provides design tokens, declarative web
 components, and typed JSX wrappers. Use the same components in React, Preact via
 compat, plain HTML, and custom JSX runtimes via `configure()`.
 

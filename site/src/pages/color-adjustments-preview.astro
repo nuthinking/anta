@@ -1,0 +1,66 @@
+---
+// Preview document for the Color adjustments demo on /theming. It loads Anta's
+// default styles without the site theme, because the themes set tone colors
+// directly and would hide the adjustments.
+import antaStylesheet from '@antadesign/anta/bundle.css?url'
+import ColorAdjustmentsPreview from '../components/ColorAdjustmentsPreview'
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Color adjustments preview</title>
+    <link rel="stylesheet" href={antaStylesheet} />
+    <script is:inline>
+      // Match the parent's scheme before first paint, as theme-preview.astro does.
+      if (window.parent !== window) {
+        try { document.documentElement.classList.toggle('dark', parent.document.documentElement.classList.contains('dark')) } catch {}
+      }
+    </script>
+  </head>
+  <body>
+    <ColorAdjustmentsPreview />
+  </body>
+</html>
+<style is:global>
+  html, body { margin: 0; background: var(--bg-1); color: var(--text-1); font-family: var(--sans-serif); }
+  html { color-scheme: light; }
+  html.dark { color-scheme: dark; }
+  main { display: grid; gap: 20px; padding: 20px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+</style>
+<script>
+  import '@antadesign/anta/elements'
+  import { ADJUSTMENT_VARIABLES, CHROMA_VARIABLES, PREVIEW_MESSAGE, PREVIEW_READY, PREVIEW_REQUEST } from '../components/color-adjustments'
+
+  const root = document.documentElement
+  // Read the shipped limits for both schemes before the demo overrides them.
+  const names = [...ADJUSTMENT_VARIABLES, ...CHROMA_VARIABLES]
+  const read = (el: Element) => Object.fromEntries(names.map((name) => [name, Number(getComputedStyle(el).getPropertyValue(name))]))
+  const scheme = (name: string) => {
+    const probe = document.createElement('div')
+    probe.className = name
+    document.body.append(probe)
+    const values = read(probe)
+    probe.remove()
+    return values
+  }
+  const defaults = { light: scheme('light'), dark: scheme('dark') }
+
+  const post = (data: object) => parent.postMessage({ type: PREVIEW_READY, ...data }, location.origin)
+  new ResizeObserver(() => post({ height: document.body.scrollHeight })).observe(document.body)
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== parent || event.origin !== location.origin) return
+    // The parent asks again once the frame loads, in case it missed the first report.
+    if (event.data?.type === PREVIEW_REQUEST) return post({ defaults, height: document.body.scrollHeight })
+    if (event.data?.type !== PREVIEW_MESSAGE) return
+    const { seed, dark, values } = event.data
+    root.classList.toggle('dark', dark === true)
+    root.style.setProperty('--anta-seed-brand', seed)
+    for (const name of ADJUSTMENT_VARIABLES) root.style.setProperty(name, String(values[name]))
+  })
+  post({ defaults, height: document.body.scrollHeight })
+</script>
