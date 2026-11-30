@@ -195,35 +195,63 @@ components. These overrides can live in any application stylesheet:
 }
 ```
 
-A colored seed sets the hue of its tone. Its lightness and chroma carry through
-within limits that keep text readable:
-
-- Solid fills, such as a primary Button or a checked Checkbox, use the seed's
-  lightness between 0.42 and 0.85 in light mode and between 0.38 and 0.80 in
-  dark mode. A seed outside that range moves to the nearest end.
-- The label or mark on a fill is white below a fill lightness of 0.72 and dark
-  above it. Anta picks that point with APCA, which rates the two labels equal
-  there.
-- Toned text uses the seed's lightness between 0.30 and 0.46 in light mode and
-  between 0.86 and 0.92 in dark mode.
-- Tinted backgrounds and borders keep a fixed lightness.
-- Chroma follows the seed up to a cap, so a muted seed gives a muted tone.
-
-Lightness and chroma are OKLCH values. WCAG 2 rates a white label below 4.5:1
-on a fill lighter than about 0.58, so fills between 0.58 and 0.72 fail that
-ratio. The default warning fill is one of them, at 3.6:1. When you need the
-WCAG 2 ratio, set a seed darker than 0.58.
-
-A custom `tone` color on Button, Checkbox, Radio, Switch, or Tag follows the
-same limits. Neutral tokens keep fixed lightness. The Antune and Antithesis
-themes set most tone colors directly, so seeds have little effect while one is
-loaded.
+A colored seed sets the hue of its tone. Components keep its lightness and
+chroma within limits that keep text readable; see
+[Color adjustments](#color-adjustments). Neutral tokens keep fixed lightness.
+The Antune and Antithesis themes set most tone colors directly, so seeds have
+little effect while one is loaded.
 
 For more control, customize the `--text-*`, `--bg-*`, and `--border-*` tokens
 separately for light and dark modes.
 
 Anta's styles use ordered child layers inside `@layer anta`. Your regular
 unlayered CSS overrides them without `!important`.
+
+<a id="color-adjustments"></a>
+
+## Color adjustments
+
+A component keeps a seed color where it can and adjusts it where it would be
+hard to read. Three settings decide how far. Pick any color and adjust the
+settings to see what changes. The preview uses Anta's default styles, without a
+theme.
+
+The limits and their defaults:
+
+| Limit | Variable | Default light | Default dark | Meaning |
+| --- | --- | --- | --- | --- |
+| Button lightness | `--anta-solid-l-min` | `0.42` | `0.38` | How dark or light a filled button, checkbox, radio, switch, or tag may be. A wide range keeps more of your color. A narrower one makes fills stand out more from the page. |
+| Button lightness | `--anta-solid-l-max` | `0.85` | `0.8` | How dark or light a filled button, checkbox, radio, switch, or tag may be. A wide range keeps more of your color. A narrower one makes fills stand out more from the page. |
+| Text lightness | `--anta-fg-l-min` | `0.3` | `0.86` | How dark or light toned text may be, such as Text, Title, and the labels of lighter Button styles. The end nearest the page color decides how readable it is. |
+| Text lightness | `--anta-fg-l-max` | `0.46` | `0.92` | How dark or light toned text may be, such as Text, Title, and the labels of lighter Button styles. The end nearest the page color decides how readable it is. |
+| Label color | `--anta-on-solid-flip` | `0.72` | `0.72` | The label on a filled button is white on darker fills and dark on lighter ones. This sets where it switches. |
+
+The limits are OKLCH lightness values from 0 to 1. They apply to every colored
+seed and to a custom `tone` color on Button, Checkbox, Radio, Switch, and Tag.
+Tinted backgrounds and borders keep a fixed lightness. Chroma follows the seed
+up to a cap, so a muted seed gives a muted tone.
+
+Set the limits in your theme with the selectors Anta uses. A value set on
+`:root` also applies in dark mode unless `.dark` sets it again, so set each
+changed limit in both blocks:
+
+```css
+:root,
+.light {
+  --anta-solid-l-max: 0.7; /* darken light seeds further on buttons */
+}
+
+.dark {
+  --anta-solid-l-max: 0.8; /* keep the dark-mode default */
+  --anta-solid-l-min: 0.45; /* keep dark seeds visible on a dark page */
+}
+```
+
+The default label switch point is 0.72, where APCA rates a white and a dark
+label equal. WCAG 2 rates a white label below 4.5:1 on a fill lighter than about
+0.58, so fills between 0.58 and 0.72 fail that ratio. The default warning fill is
+one of them, at 3.6:1. When you need the WCAG 2 ratio, set a seed darker than
+0.58.
 
 <a id="themes"></a>
 
