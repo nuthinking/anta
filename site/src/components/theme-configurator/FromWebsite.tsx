@@ -239,7 +239,7 @@ export default function FromWebsite({ state, open, onOpenChange, onApply }: {
         <Text priority="secondary" className={styles.dialogIntro}>
           {s && result ? (
             <>
-              Choose what to apply from {result.url}{' '}
+              Choose what to apply from <span className={styles.address}>{result.url}</span>{' '}
               <Button className={styles.inlineAction} aria-label="Edit address" priority="quaternary" size="small" paddingless onClick={change}><Pencil /></Button>
             </>
           ) : 'Enter a website’s address to get suggestions from its brand color, font, text size, and corners.'}

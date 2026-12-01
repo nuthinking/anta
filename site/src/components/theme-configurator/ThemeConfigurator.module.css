@@ -241,6 +241,10 @@
 .dialogIntro {
   overflow-wrap: anywhere;
 }
+/* The address stands out from the sentence around it. */
+.address {
+  color: var(--text-1);
+}
 /* An icon button inside a sentence: sits on the text line. */
 .inlineAction {
   vertical-align: middle;
