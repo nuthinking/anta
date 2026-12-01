@@ -208,10 +208,20 @@ lightness and chroma. Their label or mark is white on a darker fill and dark on
 a lighter one. Toned text, backgrounds, and borders take the seed's hue and
 chroma at a fixed lightness, so they stay readable on the page.
 
+The label changes at an OKLCH lightness of 0.566, set by
+`--anta-fill-label-switch`. Raise it to keep white labels on lighter fills, which
+lowers their WCAG 2 contrast, or lower it for more dark labels:
+
+```css
+:root {
+  --anta-fill-label-switch: 0.62; /* white labels on fills up to 0.62 */
+}
+```
+
 Labels on the default fills meet the WCAG 2 AA ratio of 4.5:1. A custom seed
-with a lightness near the point where the label changes can fall slightly
-below it. When you need AA, check the label contrast of your seed, or set the
-label color with `--button-fg-primary-rest`.
+with a lightness near the switch point can fall slightly below it. When you
+need AA, check the label contrast of your seed, or set the label color with
+`--button-fg-primary-rest`.
 
 For more control, customize the `--text-*`, `--bg-*`, and `--border-*` tokens
 separately for light and dark modes.

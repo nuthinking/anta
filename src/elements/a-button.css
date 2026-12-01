@@ -106,14 +106,9 @@
     --button-bg-primary-rest: light-dark(oklch(from var(--_src) min(l, 0.85) c h), oklch(from var(--_src) max(l, 0.38) c h));
     --button-bg-primary-hover: light-dark(oklch(from var(--button-bg-primary-rest) calc(l - 0.05) c h), oklch(from var(--button-bg-primary-rest) calc(l + 0.04) c h));
     --button-bg-primary-active: light-dark(oklch(from var(--button-bg-primary-rest) calc(l - 0.1) c h), oklch(from var(--button-bg-primary-rest) calc(l + 0.08) c h));
-    /* The label is white on a fill darker than OKLCH lightness 0.566 and dark
-       on a lighter one. On a grey fill, 0.566 is where both labels reach the
-       WCAG 2 AA ratio of 4.5:1, and every default tone passes. It is approximate
-       for other colors, because luminance differs between hues at the same
-       lightness: about 4% of fills fall below 4.5:1, the lowest at 3.8:1.
-       Choosing the label by the fill's relative luminance would reach AA on any
-       seed. Checkbox, Radio, Switch, and Tag use the same switch point. */
-    --button-fg-primary-rest: oklch(from var(--button-bg-primary-rest) calc(0.1 + 0.9 * clamp(0, (0.566 - l) * 1000, 1)) 0 h);
+    /* The label is white on a fill darker than `--anta-fill-label-switch` and
+       dark on a lighter one; see tokens.css. */
+    --button-fg-primary-rest: oklch(from var(--button-bg-primary-rest) calc(0.1 + 0.9 * clamp(0, (var(--anta-fill-label-switch) - l) * 1000, 1)) 0 h);
     --button-fg-secondary-rest: light-dark(oklch(from var(--_src) 0.46 min(c, 0.17) h), oklch(from var(--_src) 0.86 min(c, 0.13) h));
     --button-fg-secondary-hover: light-dark(oklch(from var(--_src) 0.4 min(c, 0.17) h), oklch(from var(--_src) 0.86 min(c, 0.13) h));
     --button-fg-tertiary-rest: var(--button-fg-secondary-rest);

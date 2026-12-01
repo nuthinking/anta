@@ -8,6 +8,7 @@ changes are not listed.
 ### Added
 
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
+- [Color seeds](/theming/#color-seeds) have a `--anta-fill-label-switch` variable for the fill lightness at which a label or mark turns dark. It defaults to 0.566.
 
 ### Changed
 

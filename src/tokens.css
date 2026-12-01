@@ -94,6 +94,17 @@
   --anta-seed-warning: #c37416;
   --anta-seed-critical: #c9302c;
 
+  /* The OKLCH lightness at which the label or mark on a colored fill changes:
+     white on a darker fill, dark on a lighter one. Button, Checkbox, Radio,
+     Switch, and Tag share it, and it is the same in light and dark mode because
+     it compares the label with the fill, not with the page. On a grey fill,
+     0.566 is where both labels reach the WCAG 2 AA ratio of 4.5:1, and every
+     default tone passes. It is approximate for other colors, because luminance
+     differs between hues at the same lightness: about 4% of fills fall below
+     4.5:1, the lowest at 3.8:1. Choosing the label by the fill's relative
+     luminance would reach AA on any seed. */
+  --anta-fill-label-switch: 0.566;
+
   /* Backgrounds — light. Numeric elevation scale: 1 = deepest / recessed,
      5 = most raised. No --bg-1-{tone}; bg-1 is neutral-only. */
   /* Backgrounds — light, neutral */
