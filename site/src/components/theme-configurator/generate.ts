@@ -6,7 +6,7 @@
  * seeds and little else. The theme file contains only what differs from Anta.
  */
 import type { Tone } from '../theming-lab-formulas.ts'
-import { FONTS, defaultState, type ThemeState } from './model.ts'
+import { FONTS, OWN_CORNERS, defaultState, type ThemeState } from './model.ts'
 import { cornerRules } from './corners.ts'
 import { hexToOklch, oklchToHex } from './color.ts'
 import { rederive } from './rederive.ts'
@@ -76,8 +76,7 @@ function typeLines(t: Templates, state: ThemeState): string[] {
   return lines
 }
 
-const block = (selector: string, lines: string[], indent = '') =>
-  lines.length ? `${indent}${selector.replace(/\n/g, `\n${indent}`)} {\n${lines.map((l) => `${indent}  ${l}`).join('\n')}\n${indent}}` : ''
+const block = (selector: string, lines: string[]) => (lines.length ? `${selector} {\n${lines.map((l) => `  ${l}`).join('\n')}\n}` : '')
 
 /** A neutral token with its chroma dropped, for the Grey neutral. */
 const grey = (value: string) => value.replace(NEUTRAL_SEED_LINE, (_, l) => `oklch(from var(--anta-seed-neutral) ${l} 0 h)`)
@@ -104,10 +103,7 @@ export function renderTheme(t: Templates, state: ThemeState): string {
   }
 
   const layered: string[] = []
-  if (state.type.titles === 'serif') {
-    layered.push(block('a-title:is([level="1"], [level="2"], [level="3"]):not([font])', ['font-family: var(--serif);'], '  '))
-  }
-  layered.push(...cornerRules(state.corners).map((b) => b.replace(/^/gm, '  ')))
+  layered.push(...cornerRules(state.corners, OWN_CORNERS[state.base]).map((b) => b.replace(/^/gm, '  ')))
 
   const tokens = [block(':root, .light', rootLines), block('.dark', darkLines)].filter(Boolean)
   const components = layered.filter(Boolean)
@@ -122,7 +118,7 @@ const LAYER_HEADER = /^@layer base, anta, components, utilities;\n@layer anta\.r
 /**
  * A shipped theme (Antune, Antithesis) re-derived for the state's seeds (see
  * `rederive.ts`), followed by the type and corner controls. The theme's own
- * seeds and Anta's type and corners give back the shipped file.
+ * seeds, Anta's type, and the theme's own corners give back the shipped file.
  */
 export function renderShipped(t: Templates, state: ThemeState, css: string, own: Record<Tone, string>): string {
   const to = effectiveSeeds(state, own)
@@ -132,7 +128,8 @@ export function renderShipped(t: Templates, state: ThemeState, css: string, own:
   // Seeds the theme does not declare still drive Anta's formula tokens it leaves alone.
   const added = (Object.keys(to) as Tone[]).filter((k) => to[k] !== own[k] && !new RegExp(`--anta-seed-${k}\\s*:`).test(css))
   if (added.length) out = `${out.trimEnd()}\n\n:root, .light {\n${added.map((k) => `  --anta-seed-${k}: ${to[k]};`).join('\n')}\n}\n`
-  const extras = renderTheme(t, { ...defaultState(), type: state.type, corners: state.corners })
+  // Only the type and corner lines: seeds and neutral tokens come from the re-derived file.
+  const extras = renderTheme(t, { ...defaultState(), base: state.base, type: state.type, corners: state.corners })
   if (extras) out = `${out.trimEnd()}\n\n/* Type and shape from the theme configurator. */\n${extras.replace(LAYER_HEADER, '')}`
   return out
 }

@@ -96,9 +96,9 @@ export default function ThemeConfigurator() {
   const exported = useMemo(() => exportedCss(state), [state])
   const custom = exported !== shipped
   const generated = previewCss(state, exported)
-  /** Start over from a base's own theme: colors reset, type and shape stay. */
-  const startFrom = (base: Base, keepTypeAndShape: boolean) => {
-    setState((s) => ({ ...stateFor(base, seedsFor(base)), ...(keepTypeAndShape ? { type: s.type, corners: s.corners } : {}) }))
+  /** Start over from a base's own theme. Every control returns to that theme's own value. */
+  const startFrom = (base: Base) => {
+    setState(stateFor(base, seedsFor(base)))
     setPickerRev((r) => r + 1)
   }
   const baseLabel = BASES.find((b) => b.id === state.base)!.label
@@ -133,12 +133,12 @@ export default function ThemeConfigurator() {
         {/* Stays in view while the page scrolls the preview. It never scrolls
             inside itself: taller than the window, it sticks by its bottom edge. */}
         <div ref={sticky} className={styles.panelSticky}>
-        <RailTheme state={state} update={update} pickerRev={pickerRev} onBase={(base) => startFrom(base, true)} />
+        <RailTheme state={state} update={update} pickerRev={pickerRev} onBase={startFrom} />
         {/* One stack of buttons 8px apart. */}
         <div className={styles.footer}>
           <div className={styles.footerActions}>
             <Button tone="brand" priority="primary" className={styles.footerButton} onClick={() => setCssOpen(true)}>View CSS</Button>
-            {custom && <Button priority="quaternary" size="small" className={styles.footerButton} onClick={() => startFrom(state.base, false)}>Reset theme</Button>}
+            {custom && <Button priority="quaternary" size="small" className={styles.footerButton} onClick={() => startFrom(state.base)}>Reset theme</Button>}
           </div>
         </div>
         </div>

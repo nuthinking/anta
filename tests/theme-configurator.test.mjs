@@ -86,12 +86,12 @@ test('status colors follow the brand by default, relative to the base brand', ()
   assert.match(renderTheme(t, custom), /--anta-seed-critical: #ff0000;/)
 })
 
-test('type controls write font tokens and a serif title rule', () => {
-  const state = { ...defaultState(), type: { font: 'system', titles: 'serif', size: 2 } }
+test('type controls write font tokens', () => {
+  const state = { ...defaultState(), type: { font: 'system', size: 2 } }
   const css = renderTheme(t, state)
   assert.match(css, /--sans-serif: system-ui,/)
   assert.match(css, /--font-size-medium: 16px;/)
-  assert.match(css, /@layer anta\.theme \{[\s\S]*a-title:is\(\[level="1"\], \[level="2"\], \[level="3"\]\):not\(\[font\]\) \{\s*font-family: var\(--serif\);/)
+  assert.doesNotMatch(css, /@layer anta\.theme \{/)
 })
 
 test('corners write component rules in the theme layer', () => {
@@ -101,6 +101,25 @@ test('corners write component rules in the theme layer', () => {
     assert.match(css, /@layer anta\.theme \{/)
     assert.doesNotMatch(css, /:root, \.light \{/)
   }
+})
+
+test('a base starts at its own corners, and Soft undoes a theme\'s own', async () => {
+  // Default and Antune are Soft; Antithesis has pill buttons and tabs, so it starts at Round.
+  assert.deepEqual(['default', 'antune', 'antithesis'].map((base) => stateFor(base).corners), [1, 1, 2])
+  const css = await read('../src/theme-antithesis.css')
+  const own = shippedSeeds(css)
+  const state = stateFor('antithesis', own)
+  // Its own level writes nothing; the link leaves it out.
+  assert.equal(renderShipped(t, state, css, own), css)
+  assert.equal(decodeURIComponent(encodeState(state, () => own)), '{"v":3,"base":"antithesis"}')
+  assert.equal(decodeState(encodeState(state, () => own), () => own).corners, 2)
+  // Soft sends each radius back to Anta's, including the pill tab track.
+  const soft = renderShipped(t, { ...state, corners: 1 }, css, own)
+  assert.match(soft, /--_radius: revert-layer;/)
+  assert.match(soft, /a-tabs:not\(\[round\], \[data-steps\], \[priority="secondary"\], \[priority="tertiary"\]\) \{\s*border-radius: revert-layer;/)
+  assert.equal(decodeState(encodeState({ ...state, corners: 1 }, () => own), () => own).corners, 1)
+  // On Default, Soft is Anta's own and never writes revert-layer.
+  assert.doesNotMatch(renderTheme(t, { ...defaultState(), corners: 0 }), /revert-layer/)
 })
 
 test('the preview fills its space and zooms out only below a screen\'s minimum width', () => {
@@ -122,7 +141,7 @@ test('the link round-trips and rejects junk', () => {
   state.seeds.brand = '#0f766e'
   state.neutral = 'grey'
   state.status = 'custom'
-  state.type = { font: 'humanist', titles: 'serif', size: 0 }
+  state.type = { font: 'humanist', size: 0 }
   state.corners = 2
   assert.deepEqual(decodeState(encodeState(state)), state)
   assert.equal(decodeURIComponent(encodeState(defaultState())), '{"v":3}')
@@ -156,8 +175,8 @@ test('shipped themes re-derive for new seeds and reproduce themselves at their o
     assert.ok(changed.every((line) => /brand|focus|seed/i.test(line) || !/(success|warning|critical|info)\b/.test(line)), `${name}: status lines stay`)
     assert.ok(before.filter((l) => l.includes('/*')).every((l) => after.includes(l)), `${name}: comments stay`)
     // Type and shape controls append after the theme.
-    const serif = renderShipped(t, { ...state, type: { ...state.type, titles: 'serif' } }, css, own)
-    assert.ok(serif.startsWith(css.trimEnd()))
-    assert.match(serif, /font-family: var\(--serif\);/)
+    const large = renderShipped(t, { ...state, type: { ...state.type, size: 2 } }, css, own)
+    assert.ok(large.startsWith(css.trimEnd()))
+    assert.match(large, /--font-size-medium: 16px;/)
   }
 })

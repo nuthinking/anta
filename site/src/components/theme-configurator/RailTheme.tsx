@@ -32,14 +32,13 @@ function Section({ title, children }: { title: string; children: any }) {
 export default function RailTheme({ state, update, onBase, pickerRev }: {
   state: ThemeState
   update: Update
-  /** Switch base: its own colors replace the current ones. */
+  /** Switch base: the theme as it is replaces the current settings. */
   onBase: (base: Base) => void
   /** Changes when seeds change from outside the pickers, so they remount with the new value. */
   pickerRev: number
 }) {
   const [statusOpen, setStatusOpen] = useState(false)
   const shipped = state.base !== 'default'
-  const baseLabel = BASES.find((b) => b.id === state.base)!.label
   const [statusRev, setStatusRev] = useState(0)
   const own = seedsFor(state.base)
   const inUse = effectiveSeeds(state, own)
@@ -91,10 +90,9 @@ export default function RailTheme({ state, update, onBase, pickerRev }: {
             options={BASES.map((b) => ({ value: b.id, label: b.label }))}
             onStateChange={(_e: unknown, d: { next: string | null }) => d.next && d.next !== state.base && onBase(d.next as Base)} />
         </div>
-        {shipped && <p className={styles.hint}>{baseLabel} sets its colors by hand. Color changes turn and scale its hues and keep its lightness steps.</p>}
       </Section>
 
-      <Section title="Color">
+      <Section title="Colors">
         {picker('brand', 'Brand')}
         <Seg label="Neutral" options={['Grey', 'Tinted', 'Custom']}
           value={['grey', 'tinted', 'custom'].indexOf(state.neutral)}
@@ -116,12 +114,10 @@ export default function RailTheme({ state, update, onBase, pickerRev }: {
       <Section title="Type">
         <Field label="Font">
           <Select aria-label="Font" value={state.type.font}
+            hint={shipped && state.type.font === 'default' ? 'Shown in this preview only. To use it, load the font in your app.' : undefined}
             options={FONTS.map((f) => ({ value: f.id, label: f.id === 'default' && shipped ? SITE_FONT[state.base] : f.label }))}
             onValueChange={(v: FontId | null) => v && update((s) => ({ ...s, type: { ...s.type, font: v } }))} />
         </Field>
-        {shipped && state.type.font === 'default' && <p className={styles.hint}>Shown in this preview only. To use it, load the font in your app.</p>}
-        <Seg label="Titles" options={['Sans', 'Serif']} value={state.type.titles === 'serif' ? 1 : 0}
-          onChange={(i) => update((s) => ({ ...s, type: { ...s.type, titles: i ? 'serif' : 'sans' } }))} />
         <Seg label="Text size" options={['Small', 'Regular', 'Large']} value={state.type.size}
           onChange={(i) => update((s) => ({ ...s, type: { ...s.type, size: i as Level } }))} />
       </Section>

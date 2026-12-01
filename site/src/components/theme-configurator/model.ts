@@ -24,7 +24,6 @@ export type FontId = (typeof FONTS)[number]['id']
 
 export interface TypeSettings {
   font: FontId
-  titles: 'sans' | 'serif'
   size: Level
 }
 
@@ -35,9 +34,12 @@ export interface ThemeState {
   neutral: NeutralMode
   status: StatusMode
   type: TypeSettings
-  /** Corner style: Square, Soft, Round. Soft is Anta's default. */
+  /** Corner style: Square, Soft, Round. A base starts at its own; see `OWN_CORNERS`. */
   corners: Level
 }
+
+/** Each base's own corner style: Anta's and Antune's are Soft; Antithesis has pill buttons and tabs. */
+export const OWN_CORNERS: Record<Base, Level> = { default: 1, antune: 1, antithesis: 2 }
 
 /** Anta's own values, so the default state generates an empty theme. */
 export const defaultState = (): ThemeState => ({
@@ -45,15 +47,16 @@ export const defaultState = (): ThemeState => ({
   seeds: { ...SEED },
   neutral: 'tinted',
   status: 'brand',
-  type: { font: 'default', titles: 'sans', size: 1 },
+  type: { font: 'default', size: 1 },
   corners: 1,
 })
 
 /**
- * A fresh state for a base, starting from that base's own seeds (Antithesis
- * declares some of its own). Anta's seeds when none are given.
+ * A fresh state for a base: the theme as it is. It starts from the base's own
+ * seeds (Antithesis declares some of its own; Anta's when none are given) and
+ * its own corner style, so the controls show the theme's values.
  */
-export const stateFor = (base: Base, seeds: Record<Tone, string> = SEED): ThemeState => ({ ...defaultState(), base, seeds: { ...seeds } })
+export const stateFor = (base: Base, seeds: Record<Tone, string> = SEED): ThemeState => ({ ...defaultState(), base, seeds: { ...seeds }, corners: OWN_CORNERS[base] })
 
 /** Looks up a base's own seeds. */
 export type SeedsFor = (base: Base) => Record<Tone, string>
@@ -73,7 +76,7 @@ export function encodeState(state: ThemeState, seedsFor: SeedsFor = antaSeeds): 
   if (state.neutral !== d.neutral) out.neutral = state.neutral
   if (state.status !== d.status) out.status = state.status
   if (JSON.stringify(state.type) !== JSON.stringify(d.type)) out.type = state.type
-  if (state.corners !== d.corners) out.corners = state.corners
+  if (state.corners !== OWN_CORNERS[state.base]) out.corners = state.corners
   return encodeURIComponent(JSON.stringify(out))
 }
 
@@ -96,9 +99,8 @@ export function decodeState(hash: string, seedsFor: SeedsFor = antaSeeds): Theme
   if (raw.type && typeof raw.type === 'object') {
     const font = FONTS.find((f) => f.id === raw.type.font)
     if (font) state.type.font = font.id
-    if (raw.type.titles === 'serif' || raw.type.titles === 'sans') state.type.titles = raw.type.titles
     if (isLevel(raw.type.size)) state.type.size = raw.type.size
   }
-  if (isLevel(raw.corners)) state.corners = raw.corners
+  state.corners = isLevel(raw.corners) ? raw.corners : OWN_CORNERS[state.base]
   return state
 }

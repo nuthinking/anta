@@ -385,7 +385,7 @@ package changes.
 
 - **A theme built on Default is mostly seeds.** Anta derives every color from
   its seeds, so `generate.ts` writes the seeds that changed, the type tokens,
-  the serif title rule, and the corner rules. There are no per-component color
+  and the corner rules. There are no per-component color
   lines and no fine-tuning.
 - **`templates.ts` reads `tokens.css`** (through Vite `?raw` in `sources.ts`,
   from disk in tests) for the neutral tokens and the font sizes, and throws
