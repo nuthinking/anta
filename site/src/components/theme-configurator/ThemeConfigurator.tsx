@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Button } from '@antadesign/anta'
 import { decodeState, encodeState, stateFor, type Base, type Mode, type ThemeState } from './model.ts'
-import { renderShipped, renderTheme, renderTunable } from './generate.ts'
+import { exportedCss, previewCss, previewTheme, shippedCss } from './preview-css.ts'
 import { templates as t, SHIPPED_THEMES, TUNABLE, seedsFor, templatesFor } from './sources.ts'
 import RailTheme, { BASES } from './RailTheme.tsx'
 import RailFineTune from './RailFineTune.tsx'
@@ -105,21 +105,10 @@ export default function ThemeConfigurator() {
   }, [state, restored])
 
   const update = (fn: (s: ThemeState) => ThemeState) => setState(fn)
-  // Default writes only what differs from Anta. A shipped base writes its
-  // whole theme file, re-derived for the dials; unchanged, that is the file as shipped.
-  const shipped = state.base === 'default' ? '' : SHIPPED_THEMES[state.base]
-  const exported = useMemo(
-    () => (state.base === 'default'
-      ? renderTheme(t, state)
-      : state.base === 'antera'
-        ? renderTunable(t, templatesFor(state.base), state, shipped, seedsFor(state.base))
-        : renderShipped(t, state, shipped, seedsFor(state.base))),
-    [state],
-  )
+  const shipped = shippedCss(state)
+  const exported = useMemo(() => exportedCss(state), [state])
   const custom = exported !== shipped
-  // The preview loads the shipped theme itself; the custom CSS replaces it when edited.
-  // Antera is not a published file, so the preview always gets its CSS.
-  const generated = custom || state.base === 'antera' ? exported : ''
+  const generated = previewCss(state, exported)
   /** Start over from a base's own theme: colors reset, type and shape stay. */
   const startFrom = (base: Base, keepTypeAndShape: boolean) => {
     setState((s) => ({ ...stateFor(base, seedsFor(base)), ...(keepTypeAndShape ? { type: s.type, corners: s.corners } : {}) }))
@@ -130,7 +119,7 @@ export default function ThemeConfigurator() {
   const family = level === 'fine' ? open : null
 
   const post = () => frame.current?.contentWindow?.postMessage(
-    { type: 'anta-theme-preview', theme: state.base === 'default' ? 'none' : state.base, dark, css: generated, view, family },
+    { type: 'anta-theme-preview', theme: previewTheme(state), dark, css: generated, view, family },
     location.origin,
   )
   useEffect(post, [generated, dark, view, family, state.base])

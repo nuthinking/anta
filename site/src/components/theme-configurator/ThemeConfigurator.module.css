@@ -245,34 +245,84 @@
 .inlineAction {
   vertical-align: middle;
 }
-.fromWebsiteShot {
-  display: block;
-  width: 100%;
-  border: 1px solid var(--border-5);
-  border-radius: 6px;
-}
 /* Narrow while it only asks for the address; wide once there are results. */
 .websiteDialog {
   --dialog-width: min(480px, 90vw);
 }
+/* The preview is drawn 640px wide; the results step fits it without scaling. */
 .websiteDialogWide {
-  --dialog-width: min(880px, 90vw);
+  --dialog-width: min(682px, 90vw);
 }
-/* Screenshot on the left, suggestions on the right; stacked when narrow. */
-.fromWebsiteResult {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 16px;
-}
-@media (width < 720px) {
-  .fromWebsiteResult {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+/* Labels in the first column, so their values start on one line. */
 .fromWebsiteList {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.fromWebsiteWide,
+.fromWebsitePreview {
+  grid-column: 1 / -1;
+}
+.fromWebsitePreview {
+  display: grid;
   gap: 8px;
+}
+/* The sample is always light, whatever the page's mode. */
+.fromWebsiteSample {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border-5);
+  border-radius: 6px;
+  background: white;
+  color-scheme: light;
+}
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brandDots {
+  display: flex;
+  gap: 6px;
+}
+/* A color dot inside a ring; the ring shows on the picked one. */
+.brandDot {
+  width: 28px;
+  height: 28px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--_dot);
+  background-clip: content-box;
+  cursor: pointer;
+}
+.brandDot[aria-checked='true'] {
+  border-color: var(--text-1);
+}
+.brandDot:focus-visible {
+  outline: 2px solid var(--text-1);
+  outline-offset: 2px;
+}
+/* The label lines up with the first row of chips: both start at the top, and
+   the label's line is sized to a chip. Baseline alignment lands 2px low,
+   because a Button's baseline is not its label's. */
+.chipsLabel,
+.chips {
+  align-self: start;
+}
+.chipsLabel {
+  /* 2px under a chip's 24px, so the larger label text sits on the chip text's line. */
+  line-height: 22px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chipLabel {
+  color: var(--text-4);
 }
 .candidate {
   display: inline-flex;

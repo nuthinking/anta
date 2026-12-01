@@ -347,7 +347,7 @@ package changes.
   read other sites (CORS), so `integrations/theme-from-url.mjs` adds a
   dev-server-only `POST /api/theme-from-url/` that renders the site in headless
   Chrome (`lib/theme-from-url/read-page.mjs`, through Playwright) and returns
-  computed-style readings and a screenshot. `suggest.ts` turns them into three
+  computed-style readings. `suggest.ts` turns them into three
   ranked brand colors and values for the other controls. `astro build` emits no
   endpoint, so the deployed docs hide the link (`import.meta.env.DEV`). Serving
   it from a deployment needs a server-side reader, such as a Cloudflare Worker
@@ -355,6 +355,9 @@ package changes.
   same-origin requests only, one at a time, and refuses private and loopback
   addresses. `node site/scripts/brand-colors.mjs <url>` prints the three
   brand candidates from the command line.
+  The results step shows a preview (a compact Dashboard screen) drawn with the
+  picked suggestions. It is the same `/theme-preview/` document in its `sample`
+  view, always in light mode; `preview-css.ts` builds the CSS for both previews.
 - Run `node --test tests/theme-configurator.test.mjs` (Node 24) after changing
   the engine or the shipped color formulas. `node site/scripts/theme-contact-sheet.mjs <out.html>`
   renders every choice for ten brand colors to tune the presets.

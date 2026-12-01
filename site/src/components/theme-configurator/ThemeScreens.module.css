@@ -217,3 +217,14 @@
   gap: 16px;
   align-items: start;
 }
+
+/* The dialog sample: one card, no page chrome. */
+.samplePage {
+  background: var(--bg-1);
+  color: var(--text-2);
+}
+.samplePage *,
+.samplePage *::before,
+.samplePage *::after {
+  box-sizing: border-box;
+}

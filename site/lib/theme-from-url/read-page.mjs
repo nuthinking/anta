@@ -146,7 +146,7 @@ function collect() {
   }
 }
 
-/** Renders `url` and returns the raw readings plus a small screenshot (data URL). */
+/** Renders `url` and returns the raw readings. */
 export async function readPage(url) {
   const b = await browser()
   const context = await b.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'light', javaScriptEnabled: true })
@@ -161,8 +161,7 @@ export async function readPage(url) {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT })
     await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
     const readings = await page.evaluate(collect)
-    const shot = await page.screenshot({ type: 'jpeg', quality: 55 })
-    return { url: page.url(), title: await page.title(), readings, screenshot: `data:image/jpeg;base64,${shot.toString('base64')}` }
+    return { url: page.url(), title: await page.title(), readings }
   } finally {
     await context.close()
   }

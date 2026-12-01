@@ -4,12 +4,13 @@
  * Development only: the deployed docs have no server to read websites, so
  * RailTheme renders this only when `import.meta.env.DEV` is true.
  */
-import { useEffect, useRef, useState } from 'preact/hooks'
-import { Banner, Button, Checkbox, Dialog, Input, RadioGroup, Text } from '@antadesign/anta'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { Banner, Button, Dialog, Input, Text } from '@antadesign/anta'
 import { FONTS, type ThemeState } from './model.ts'
 import { suggest, type Readings, type Suggestions } from './suggest.ts'
 import { STATUS_TONES, harmonizedStatus } from './generate.ts'
 import { seedsFor } from './sources.ts'
+import { previewCss, previewTheme } from './preview-css.ts'
 import styles from './ThemeConfigurator.module.css'
 
 const ENDPOINT = '/api/theme-from-url/'
@@ -17,7 +18,7 @@ const LEVELS = { size: ['Small', 'Regular', 'Large'], corners: ['Square', 'Soft'
 
 type Optional = 'neutral' | 'status' | 'font' | 'titles' | 'size' | 'corners'
 
-interface Result { url: string; title: string; screenshot: string; suggestions: Suggestions }
+interface Result { url: string; title: string; suggestions: Suggestions }
 
 /** Applies the chosen suggestions to a state. Exported for the parent, which also owns the preview mode. */
 export function applySuggestions(state: ThemeState, s: Suggestions, brand: string | null, picked: Set<Optional>): ThemeState {
@@ -75,7 +76,34 @@ function Swatch({ hex }: { hex: string }) {
   return <span className={styles.swatchSmall} style={{ background: hex }} />
 }
 
-export default function FromWebsite({ open, onOpenChange, onApply }: {
+/**
+ * A few components drawn with the picked suggestions, in light mode. It is the
+ * configurator's preview document showing its sample view.
+ */
+function Sample({ state }: { state: ThemeState }) {
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [height, setHeight] = useState(180)
+  const css = useMemo(() => previewCss(state), [state])
+  const post = () => frame.current?.contentWindow?.postMessage(
+    { type: 'anta-theme-preview', theme: previewTheme(state), dark: false, css, view: 'sample', family: null },
+    location.origin,
+  )
+  useEffect(post, [css, state.base])
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) return
+      if (event.data?.type === 'anta-theme-preview-ready') post()
+      if (event.data?.type === 'anta-theme-preview-size' && Number.isFinite(event.data.height)) setHeight(Math.max(80, event.data.height))
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  })
+  return <iframe ref={frame} src="/theme-preview/" title="Sample with the picked suggestions" className={styles.fromWebsiteSample} style={{ height: `${height}px` }} />
+}
+
+export default function FromWebsite({ state, open, onOpenChange, onApply }: {
+  /** The theme being edited: the sample shows it with the picked suggestions applied. */
+  state: ThemeState
   open: boolean
   onOpenChange: (open: boolean) => void
   onApply: (change: (s: ThemeState) => ThemeState) => void
@@ -119,7 +147,7 @@ export default function FromWebsite({ open, onOpenChange, onApply }: {
       if (mine !== session.current) return
       if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status}).`)
       const suggestions = suggest(body.readings as Readings)
-      setResult({ url: body.url, title: body.title, screenshot: body.screenshot, suggestions })
+      setResult({ url: body.url, title: body.title, suggestions })
       setBrand(suggestions.brands[0]?.hex ?? null)
       // Everything found starts picked; status only when the site names its status colors.
       setPicked(new Set((['neutral', 'status', 'font', 'titles', 'size', 'corners'] as Optional[]).filter((k) => suggestions[k])))
@@ -156,15 +184,17 @@ export default function FromWebsite({ open, onOpenChange, onApply }: {
   })
 
   const s = result?.suggestions
+  const sampled = useMemo(() => (s ? applySuggestions(state, s, brand, picked) : state), [state, s, brand, picked])
   const rows: { key: Optional; label: string; value: any; source: string }[] = s ? [
     s.neutral && { key: 'neutral' as const, label: 'Neutral', value: s.neutral.hex ? <><Swatch hex={s.neutral.hex} /> Custom</> : 'Grey', source: s.neutral.source },
-    s.status && { key: 'status' as const, label: 'Status', value: <>{Object.values(s.status.seeds).map((hex) => <Swatch key={hex} hex={hex!} />)}</>, source: s.status.source },
+    s.status && { key: 'status' as const, label: 'Status', value: <span className={styles.candidate}>{Object.values(s.status.seeds).map((hex) => <Swatch key={hex} hex={hex!} />)}</span>, source: s.status.source },
     s.font && { key: 'font' as const, label: 'Font', value: FONTS.find((f) => f.id === s.font!.id)!.label, source: s.font.source },
     s.titles && { key: 'titles' as const, label: 'Titles', value: s.titles.value === 'serif' ? 'Serif' : 'Sans', source: s.titles.source },
     s.size && { key: 'size' as const, label: 'Text size', value: LEVELS.size[s.size.level], source: s.size.source },
     s.corners && { key: 'corners' as const, label: 'Corners', value: LEVELS.corners[s.corners.level], source: s.corners.source },
   ].filter(Boolean) as any : []
 
+  const current = s?.brands.find((b) => b.hex === brand)
   const apply = () => {
     if (!s) return
     const sug = s
@@ -209,25 +239,37 @@ export default function FromWebsite({ open, onOpenChange, onApply }: {
         )}
         {error && <Banner tone="critical" message={error} />}
         {result && s && (
-          <div className={styles.fromWebsiteResult}>
-            <img className={styles.fromWebsiteShot} src={result.screenshot} alt={`Screenshot of ${result.title || result.url}`} />
             <div className={styles.fromWebsiteList}>
               {s.brands.length ? (
-                <RadioGroup label="Brand" value={brand ?? ''} onStateChange={(_e: unknown, d: { next: string | null }) => setBrand(d.next)}
-                  options={s.brands.map((b) => ({
-                    value: b.hex,
-                    label: <span className={styles.candidate}><Swatch hex={b.hex} />{b.hex}<Text size="small" priority="tertiary">{Math.round(b.share * 100)}%</Text></span>,
-                    hint: b.source,
-                  }))} />
-              ) : <Text size="small" priority="tertiary">No colorful brand color found; Brand stays as it is.</Text>}
-              {rows.map((row) => (
-                <Checkbox key={row.key} checked={picked.has(row.key)} hint={row.source}
-                  onStateChange={(_e: unknown, d: { next: unknown }) => toggle(row.key, d.next === true)}>
-                  <span className={styles.candidate}>{row.label}: {row.value}</span>
-                </Checkbox>
-              ))}
+                <>
+                  <Text>Brand color</Text>
+                  <div className={styles.brandRow}>
+                  <div role="radiogroup" aria-label="Brand color" className={styles.brandDots}>
+                    {s.brands.map((b) => (
+                      <button key={b.hex} type="button" role="radio" aria-checked={b.hex === brand} aria-label={`${b.hex}, ${Math.round(b.share * 100)}% of the site's color`}
+                        title={b.source} className={styles.brandDot} style={{ '--_dot': b.hex } as any} onClick={() => setBrand(b.hex)} />
+                    ))}
+                  </div>
+                  {current && <Text size="small" priority="tertiary">{current.hex} · {Math.round(current.share * 100)}%</Text>}
+                  </div>
+                </>
+              ) : <Text size="small" priority="tertiary" className={styles.fromWebsiteWide}>No colorful brand color found; Brand stays as it is.</Text>}
+              {rows.length > 0 && <Text className={styles.chipsLabel}>Other features</Text>}
+              <div className={styles.chips}>
+                {rows.map((row) => {
+                  const on = picked.has(row.key)
+                  const chip = { size: 'small' as const, selected: on, title: row.source, onClick: () => toggle(row.key, !on) }
+                  const label = <span className={styles.candidate}><span className={styles.chipLabel}>{row.label}:</span>{row.value}</span>
+                  return on
+                    ? <Button key={row.key} {...chip} priority="secondary" icon="check">{label}</Button>
+                    : <Button key={row.key} {...chip} priority="tertiary" icon="plus">{label}</Button>
+                })}
+              </div>
+              <div className={styles.fromWebsitePreview}>
+                <Text>Preview</Text>
+                <Sample state={sampled} />
+              </div>
             </div>
-          </div>
         )}
       </div>
     </Dialog>

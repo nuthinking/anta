@@ -1,7 +1,7 @@
 /**
  * Dev-server endpoint for the theme configurator's "From website" flow:
  * POST /api/theme-from-url/ with `{ "url": "…" }` renders the site in
- * headless Chrome and returns its style readings and a screenshot.
+ * headless Chrome and returns its style readings.
  *
  * Development only. The hook runs on `astro dev`; `astro build` emits static
  * files and no endpoint, so the deployed docs cannot read websites. A

@@ -113,7 +113,7 @@ export default function RailTheme({ state, update, onBase, onWebsite, pickerRev 
         {picker('brand', 'Brand', import.meta.env.DEV && (
           <Button priority="quaternary" size="small" paddingless onClick={() => setWebsiteOpen(true)}>Pick from website</Button>
         ))}
-        {import.meta.env.DEV && <FromWebsite open={websiteOpen} onOpenChange={setWebsiteOpen} onApply={onWebsite} />}
+        {import.meta.env.DEV && <FromWebsite state={state} open={websiteOpen} onOpenChange={setWebsiteOpen} onApply={onWebsite} />}
         <Seg label="Neutral" options={['Grey', 'Tinted', 'Custom']}
           value={['grey', 'tinted', 'custom'].indexOf(state.neutral)}
           onChange={(i) => update((s) => ({ ...s, neutral: (['grey', 'tinted', 'custom'] as const)[i] }))} />
