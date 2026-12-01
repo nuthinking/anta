@@ -109,8 +109,13 @@
     --button-bg-primary-rest: var(--_solid);
     --button-bg-primary-hover: oklch(from var(--_solid) calc(l + var(--anta-solid-l-hover)) c h);
     --button-bg-primary-active: oklch(from var(--_solid) calc(l + var(--anta-solid-l-active)) c h);
-    /* Read the final fill, so an overridden fill still gets a readable label. */
-    --button-fg-primary-rest: oklch(from var(--button-bg-primary-rest) calc(0.15 + 0.85 * clamp(0, (var(--anta-on-solid-flip) - l) * 1000, 1)) 0 h);
+    /* Read the final fill, so an overridden fill still gets a readable label.
+       `--_fill-y` is a grey with the fill's relative luminance. */
+    --_fill-y: color(from var(--button-bg-primary-rest) srgb-linear
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1))
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1))
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1)));
+    --button-fg-primary-rest: oklch(from var(--_fill-y) calc(0.1 + 0.9 * clamp(0, (var(--anta-on-solid-flip) - l) * 1000, 1)) 0 0);
     --button-fg-secondary-rest: var(--_fg);
     --button-fg-secondary-hover: oklch(from var(--_fg) calc(l + var(--anta-fg-l-hover)) c h);
     --button-fg-tertiary-rest: var(--button-fg-secondary-rest);

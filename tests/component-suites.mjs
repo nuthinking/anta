@@ -23,4 +23,5 @@ export const componentSuites = {
   tooltip: { tests: ['tests/tooltip-csp.mjs'], slow: ['tests/tooltip-package.mjs'] },
   text: { tests: ['tests/text-csp.mjs'] },
   tag: { tests: ['tests/tag-csp.mjs'] },
+  'label-contrast': { tests: ['tests/label-contrast.mjs'] },
 }

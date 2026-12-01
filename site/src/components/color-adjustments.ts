@@ -34,7 +34,7 @@ export const LIMITS: Limit[] = [
     key: 'flip',
     title: 'Label color',
     description:
-      'The label on a filled button is white on darker fills and dark on lighter ones. This sets where it switches.',
+      'The label on a filled button is white on darker fills and dark on lighter ones. This sets where it switches. The default keeps either label at 4.5:1 or more.',
     variables: ['--anta-on-solid-flip'],
   },
 ]

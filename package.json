@@ -58,6 +58,7 @@
   },
   "scripts": {
     "test:tag": "node --test tests/tag-csp.mjs",
+    "test:label-contrast": "node --test tests/label-contrast.mjs",
     "test:typography": "node --test tests/typography.mjs",
     "build": "rm -rf dist && pnpm run build:js && pnpm run build:css && pnpm run build:bundle && pnpm run build:types && pnpm run build:docs",
     "build:dev": "pnpm run build:js && pnpm run build:css:dev && pnpm run build:bundle && pnpm run build:types",

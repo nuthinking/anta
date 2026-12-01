@@ -9,7 +9,7 @@ changes are not listed.
 
 - [InputNumber](/input-number/) is a number field built on the native number input. Drag across it to scrub the value, press its step buttons, or type. `value` and `onValueChange` use numbers, with `null` for an empty field.
 - [Input](/input-number/#web-component) accepts `scrub` and `steppers` attributes on `<a-input type="number">`, with `steppers`, `step`, `step-up`, and `step-down` parts.
-- [Color adjustment](/theming/#color-adjustments) variables are supported for themes: `--anta-solid-l-min` and `--anta-solid-l-max` limit fill lightness, `--anta-fg-l-min` and `--anta-fg-l-max` limit toned text lightness, and `--anta-on-solid-flip` sets where a fill's label turns dark.
+- [Color adjustment](/theming/#color-adjustments) variables are supported for themes: `--anta-solid-l-min` and `--anta-solid-l-max` limit fill lightness, `--anta-fg-l-min` and `--anta-fg-l-max` limit toned text lightness, and `--anta-on-solid-flip` sets where a fill's label turns dark, as the cube root of the fill's relative luminance.
 
 ### Changed
 
@@ -18,7 +18,7 @@ changes are not listed.
   - Dark-mode fills take the seed's lightness, about 0.50 to 0.63, instead of 0.40.
   - Toned text is lighter in dark mode and slightly lighter in light mode.
   - A custom `tone` color keeps its lightness and chroma within the same limits. A light color, such as `mediumaquamarine`, gets a dark label or mark.
-  - APCA decides whether a label is white or dark. The default warning Button and Tag have a white label at 3.6:1, below the WCAG 2 ratio of 4.5:1.
+  - A fill's relative luminance decides whether its label is white or dark, so the label reaches the WCAG 2 ratio of 4.5:1 on any fill. The default warning Button and Tag have a dark label.
 
 ### Fixed
 

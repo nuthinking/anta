@@ -8,12 +8,16 @@ pnpm test
 pnpm test:components --component select,tooltip
 pnpm test:typography
 pnpm test:tag
+pnpm test:label-contrast
 ```
 
 Typography checks cover independent text and hint overrides across sizes,
 themes, nested color scopes, unitless leading through nested font sizes, and
 imports with or without the optional reset. Tag checks cover cursor and border
 states, touch input, CSS-only imports, and React/Preact attribute updates.
+Label contrast checks that the label on a colored Button and Tag fill reaches
+4.5:1 for default tones and a spread of seeds, with and without Antune, in light
+and dark mode.
 
 Browser checks use the site's Playwright installation. Install its browsers with:
 

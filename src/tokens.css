@@ -102,20 +102,24 @@
      their names and values can change in any release.
      Solid fills (primary Button, checked Checkbox) take the seed's lightness
      inside `solid-l-min…max`. Hover and active add an offset. The label or mark
-     on a fill is white below `on-solid-flip` and dark above it. APCA decides
-     that point: 0.72 is where it rates the two equal. WCAG 2 puts it near
-     0.58, so a white label on a fill between the two is below 4.5:1; the
-     default warning fill is 3.6:1. Checkbox and Radio marks use 0.97 instead of
-     white to match the neutral mark. Text-like foregrounds take the seed's
-     lightness inside `fg-l-min…max`, which keeps them readable on a surface.
-     Chroma is the seed's own, scaled and capped. */
+     on a fill is white when the fill is darker than `on-solid-flip` and dark
+     (lightness 0.1) otherwise. The comparison uses the fill's WCAG relative
+     luminance, with each linear sRGB channel clamped to 0–1, so it holds for
+     every hue; OKLCH lightness alone does not. `on-solid-flip` is the cube root
+     of that luminance, which is the OKLCH lightness of a grey with the same
+     luminance. At 0.566 a white and a dark label both reach 4.5:1 on any fill.
+     The label follows the resting fill and does not change on hover or press.
+     Checkbox and Radio marks use 0.97 instead of white to match the neutral
+     mark; they need 3:1 and stay above 4.1:1. Text-like foregrounds take the
+     seed's lightness inside `fg-l-min…max`, which keeps them readable on a
+     surface. Chroma is the seed's own, scaled and capped. */
   --anta-solid-l-min: 0.42;
   --anta-solid-l-max: 0.85;
   --anta-solid-l-hover: -0.05;
   --anta-solid-l-active: -0.1;
   --anta-solid-c-scale: 1;
   --anta-solid-c-max: 0.22;
-  --anta-on-solid-flip: 0.72;
+  --anta-on-solid-flip: 0.566;
   --anta-fg-l-min: 0.3;
   --anta-fg-l-max: 0.46;
   --anta-fg-l-hover: -0.06;
@@ -271,7 +275,7 @@
   --anta-solid-l-active: 0.08;
   --anta-solid-c-scale: 0.9;
   --anta-solid-c-max: 0.2;
-  --anta-on-solid-flip: 0.72;
+  --anta-on-solid-flip: 0.566;
   --anta-fg-l-min: 0.86;
   --anta-fg-l-max: 0.92;
   --anta-fg-l-hover: 0;

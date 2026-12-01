@@ -224,12 +224,12 @@ The limits and their defaults:
 | Button lightness | `--anta-solid-l-max` | `0.85` | `0.8` | How dark or light a filled button, checkbox, radio, switch, or tag may be. A wide range keeps more of your color. A narrower one makes fills stand out more from the page. |
 | Text lightness | `--anta-fg-l-min` | `0.3` | `0.86` | How dark or light toned text may be, such as Text, Title, and the labels of lighter Button styles. The end nearest the page color decides how readable it is. |
 | Text lightness | `--anta-fg-l-max` | `0.46` | `0.92` | How dark or light toned text may be, such as Text, Title, and the labels of lighter Button styles. The end nearest the page color decides how readable it is. |
-| Label color | `--anta-on-solid-flip` | `0.72` | `0.72` | The label on a filled button is white on darker fills and dark on lighter ones. This sets where it switches. |
+| Label color | `--anta-on-solid-flip` | `0.566` | `0.566` | The label on a filled button is white on darker fills and dark on lighter ones. This sets where it switches. The default keeps either label at 4.5:1 or more. |
 
-The limits are OKLCH lightness values from 0 to 1. They apply to every colored
-seed and to a custom `tone` color on Button, Checkbox, Radio, Switch, and Tag.
-Tinted backgrounds and borders keep a fixed lightness. Chroma follows the seed
-up to a cap, so a muted seed gives a muted tone.
+The fill and text limits are OKLCH lightness values from 0 to 1. They apply to
+every colored seed and to a custom `tone` color on Button, Checkbox, Radio,
+Switch, and Tag. Tinted backgrounds and borders keep a fixed lightness. Chroma
+follows the seed up to a cap, so a muted seed gives a muted tone.
 
 Set the limits in your theme with the selectors Anta uses. A value set on
 `:root` also applies in dark mode unless `.dark` sets it again, so set each
@@ -247,11 +247,13 @@ changed limit in both blocks:
 }
 ```
 
-The default label switch point is 0.72, where APCA rates a white and a dark
-label equal. WCAG 2 rates a white label below 4.5:1 on a fill lighter than about
-0.58, so fills between 0.58 and 0.72 fail that ratio. The default warning fill is
-one of them, at 3.6:1. When you need the WCAG 2 ratio, set a seed darker than
-0.58.
+The label switch point compares the fill's relative luminance, the measure WCAG
+2 uses for contrast, so it gives the same result for every hue. Its value is the
+cube root of that luminance, which equals the OKLCH lightness of a grey with the
+same luminance. At the default, 0.566, a white or dark label reaches the WCAG 2
+AA ratio of 4.5:1 on any fill. Moving it in either direction lowers the ratio on
+fills near the new point. The label follows the resting fill and does not change
+on hover or press.
 
 <a id="themes"></a>
 
@@ -384,7 +386,7 @@ The primary fill takes the seed’s lightness inside a window and its chroma, sc
 | active L shift | -0.1 | 0.08 | -0.1 | 0.08 | -0.3–0.3 | 0.005 |  |
 | fill C scale | 1 | 0.9 | 2 | 2 | 0–2 | 0.05 | Multiplies the seed’s chroma. |
 | fill C cap | 0.22 | 0.2 | 0.02 | 0.015 | 0–0.4 | 0.005 |  |
-| label flip L | 0.72 | 0.72 | 0.72 | 0.72 | 0–1 | 0.005 | The label is white on a fill darker than this and dark on a lighter one. 0.72 is where APCA rates the two equal. WCAG 2 puts that point near 0.58. |
+| label flip | 0.566 | 0.566 | 0.566 | 0.566 | 0–1 | 0.005 | The label is white on a fill darker than this and dark on a lighter one. The value is the cube root of the fill’s relative luminance. At 0.566 either label reaches 4.5:1 on any fill. |
 
 #### Secondary
 
@@ -438,7 +440,7 @@ Primary is a solid fill that takes the seed’s lightness inside a window and it
 
 #### Primary
 
-Solid fill; the label is white or dark by the fill’s lightness.
+Solid fill; the label is white or dark by the fill’s luminance.
 
 | Input | Toned light | Toned dark | Neutral light | Neutral dark | Range | Step | Meaning |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -446,7 +448,7 @@ Solid fill; the label is white or dark by the fill’s lightness.
 | solid L max | 0.85 | 0.8 | 0.55 | 0.48 | 0–1 | 0.005 |  |
 | solid C scale | 1 | 0.9 | 2 | 2 | 0–2 | 0.05 | Multiplies the seed’s chroma. |
 | solid C cap | 0.22 | 0.2 | 0.015 | 0.015 | 0–0.4 | 0.005 |  |
-| label flip L | 0.72 | 0.72 | 0.72 | 0.72 | 0–1 | 0.005 | The label is white on a fill darker than this and dark on a lighter one. |
+| label flip | 0.566 | 0.566 | 0.566 | 0.566 | 0–1 | 0.005 | The label is white on a fill darker than this and dark on a lighter one. The value is the cube root of the fill’s relative luminance. |
 
 #### Secondary
 
@@ -511,7 +513,7 @@ The checked fill takes the seed’s lightness inside a window and its chroma, sc
 | active L shift | -0.1 | 0.08 | -0.2 | 0.08 | -0.3–0.3 | 0.005 |  |
 | fill C scale | 1 | 0.9 | 1 | 1 | 0–2 | 0.05 | Multiplies the seed’s chroma. |
 | fill C cap | 0.22 | 0.2 | 0.4 | 0.4 | 0–0.4 | 0.005 |  |
-| checkmark flip L | 0.72 | 0.72 | 0.72 | 0.72 | 0–1 | 0.005 | The checkmark is light on a fill darker than this and dark on a lighter one. |
+| checkmark flip | 0.566 | 0.566 | 0.566 | 0.566 | 0–1 | 0.005 | The checkmark is light on a fill darker than this and dark on a lighter one. |
 | checkmark L | 0.97 | 0.97 | 0.97 | 0.935 | 0–1 | 0.005 | Lightness of the checkmark on a fill darker than the flip point. |
 
 ### Radio
@@ -528,7 +530,7 @@ Identical fill formula to Checkbox: the selected mark takes the seed’s lightne
 | active L shift | -0.1 | 0.08 | -0.2 | 0.08 | -0.3–0.3 | 0.005 |  |
 | fill C scale | 1 | 0.9 | 1 | 1 | 0–2 | 0.05 | Multiplies the seed’s chroma. |
 | fill C cap | 0.22 | 0.2 | 0.4 | 0.4 | 0–0.4 | 0.005 |  |
-| dot flip L | 0.72 | 0.72 | 0.72 | 0.72 | 0–1 | 0.005 | The dot is light on a fill darker than this and dark on a lighter one. |
+| dot flip | 0.566 | 0.566 | 0.566 | 0.566 | 0–1 | 0.005 | The dot is light on a fill darker than this and dark on a lighter one. |
 | dot L | 0.97 | 0.97 | 0.97 | 0.935 | 0–1 | 0.005 | Lightness of the dot on a fill darker than the flip point. |
 
 ### Expander

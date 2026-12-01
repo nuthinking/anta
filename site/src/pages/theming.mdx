@@ -227,10 +227,10 @@ theme.
 
 <ColorAdjustments />
 
-The limits are OKLCH lightness values from 0 to 1. They apply to every colored
-seed and to a custom `tone` color on Button, Checkbox, Radio, Switch, and Tag.
-Tinted backgrounds and borders keep a fixed lightness. Chroma follows the seed
-up to a cap, so a muted seed gives a muted tone.
+The fill and text limits are OKLCH lightness values from 0 to 1. They apply to
+every colored seed and to a custom `tone` color on Button, Checkbox, Radio,
+Switch, and Tag. Tinted backgrounds and borders keep a fixed lightness. Chroma
+follows the seed up to a cap, so a muted seed gives a muted tone.
 
 Set the limits in your theme with the selectors Anta uses. A value set on
 `:root` also applies in dark mode unless `.dark` sets it again, so set each
@@ -248,11 +248,13 @@ changed limit in both blocks:
 }
 ```
 
-The default label switch point is 0.72, where APCA rates a white and a dark
-label equal. WCAG 2 rates a white label below 4.5:1 on a fill lighter than about
-0.58, so fills between 0.58 and 0.72 fail that ratio. The default warning fill is
-one of them, at 3.6:1. When you need the WCAG 2 ratio, set a seed darker than
-0.58.
+The label switch point compares the fill's relative luminance, the measure WCAG
+2 uses for contrast, so it gives the same result for every hue. Its value is the
+cube root of that luminance, which equals the OKLCH lightness of a grey with the
+same luminance. At the default, 0.566, a white or dark label reaches the WCAG 2
+AA ratio of 4.5:1 on any fill. Moving it in either direction lowers the ratio on
+fills near the new point. The label follows the resting fill and does not change
+on hover or press.
 
 </Disclosure>
 

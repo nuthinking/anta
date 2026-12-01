@@ -16,7 +16,8 @@ type Scheme = 'light' | 'dark'
 type Values = Record<string, number>
 
 const clamp = (min: number, v: number, max: number) => Math.min(max, Math.max(min, v))
-const fmt = (n: number) => n.toFixed(2)
+/** Two decimals, or three when the value has them, such as the 0.566 default. */
+const fmt = (n: number) => n.toFixed(3).replace(/0$/, '')
 
 /** OKLCH lightness of a color, or 0.5 while a typed color is incomplete. */
 function lightnessOf(color: string) {
@@ -27,13 +28,28 @@ function lightnessOf(color: string) {
   }
 }
 
+/** The fill's position on the `--anta-on-solid-flip` scale: the cube root of
+ *  its relative luminance, with each channel clipped to sRGB as displayed. */
+function fillLuma(seed: string, values: Values) {
+  try {
+    const [l, c, h] = chroma(seed).oklch()
+    const fill = chroma.oklch(
+      clamp(values['--anta-solid-l-min'], l, values['--anta-solid-l-max']),
+      Math.min(c * values['--anta-solid-c-scale'], values['--anta-solid-c-max']),
+      Number.isNaN(h) ? 0 : h,
+    )
+    return Math.cbrt(fill.luminance())
+  } catch {
+    return 0.5
+  }
+}
+
 /** Inline custom properties, which the style type does not list. */
 const vars = (v: Record<string, string | number>): any => v
 
-function sentence(limit: Limit, values: Values, seedL: number) {
+function sentence(limit: Limit, values: Values, seed: string, seedL: number) {
   if (limit.key === 'flip') {
-    const fill = clamp(values['--anta-solid-l-min'], seedL, values['--anta-solid-l-max'])
-    return fill < values['--anta-on-solid-flip']
+    return fillLuma(seed, values) < values['--anta-on-solid-flip']
       ? 'Your button fill is darker than this point, so its label is white.'
       : 'Your button fill is lighter than this point, so its label is dark.'
   }
@@ -60,7 +76,7 @@ function LimitControl({ limit, values, defaults, seed, seedL, onChange }: LimitP
   // The dot marks the seed on the ranges and the resulting fill on the label
   // control, since the label follows the fill.
   const fillL = clamp(values['--anta-solid-l-min'], seedL, values['--anta-solid-l-max'])
-  const dotL = limit.key === 'flip' ? fillL : seedL
+  const dotL = limit.key === 'flip' ? fillLuma(seed, values) : seedL
   const fillC = `min(calc(c * ${values['--anta-solid-c-scale']}), ${values['--anta-solid-c-max']})`
   const dotColor = limit.key === 'flip' ? `oklch(from ${seed} ${fillL} ${fillC} h)` : seed
 
@@ -104,7 +120,7 @@ function LimitControl({ limit, values, defaults, seed, seedL, onChange }: LimitP
           </code>
         ))}
       </div>
-      <p className={styles.result}>{sentence(limit, values, seedL)}</p>
+      <p className={styles.result}>{sentence(limit, values, seed, seedL)}</p>
     </section>
   )
 }

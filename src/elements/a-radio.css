@@ -212,7 +212,11 @@
     --radio-bg-selected: oklch(from var(--radio-tone-source) clamp(var(--anta-solid-l-min), l, var(--anta-solid-l-max)) min(calc(c * var(--anta-solid-c-scale)), var(--anta-solid-c-max)) h);
     --radio-bg-selected-hover: oklch(from var(--radio-bg-selected) calc(l + var(--anta-solid-l-hover)) c h);
     --radio-bg-selected-active: oklch(from var(--radio-bg-selected) calc(l + var(--anta-solid-l-active)) c h);
-    --radio-dot: oklch(from var(--radio-bg-selected) calc(0.15 + 0.82 * clamp(0, (var(--anta-on-solid-flip) - l) * 1000, 1)) 0 h);
+    --_fill-y: color(from var(--radio-bg-selected) srgb-linear
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1))
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1))
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1)));
+    --radio-dot: oklch(from var(--_fill-y) calc(0.1 + 0.87 * clamp(0, (var(--anta-on-solid-flip) - l) * 1000, 1)) 0 0);
   }
   /* Named normal tones → seed. */
   a-radio[tone="brand"], a-radio-group[tone="brand"] a-radio:not([tone]) {
@@ -363,7 +367,11 @@
     --radio-bg-selected: oklch(from var(--radio-tone-source) clamp(var(--anta-solid-l-min), l, var(--anta-solid-l-max)) min(calc(c * var(--anta-solid-c-scale)), var(--anta-solid-c-max)) h);
     --radio-bg-selected-hover: oklch(from var(--radio-bg-selected) calc(l + var(--anta-solid-l-hover)) c h);
     --radio-bg-selected-active: oklch(from var(--radio-bg-selected) calc(l + var(--anta-solid-l-active)) c h);
-    --radio-dot: oklch(from var(--radio-bg-selected) calc(0.15 + 0.82 * clamp(0, (var(--anta-on-solid-flip) - l) * 1000, 1)) 0 h);
+    --_fill-y: color(from var(--radio-bg-selected) srgb-linear
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1))
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1))
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1)));
+    --radio-dot: oklch(from var(--_fill-y) calc(0.1 + 0.87 * clamp(0, (var(--anta-on-solid-flip) - l) * 1000, 1)) 0 0);
   }
   input[data-anta][type="radio"][tone="brand"] {
     --radio-tone-source: var(--anta-seed-brand);

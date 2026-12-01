@@ -243,7 +243,11 @@
     --switch-track-on: oklch(from var(--switch-tone-source) clamp(var(--anta-solid-l-min), l, var(--anta-solid-l-max)) min(calc(c * var(--anta-solid-c-scale)), var(--anta-solid-c-max)) h);
     --switch-track-on-hover: oklch(from var(--switch-track-on) calc(l + var(--anta-solid-l-hover)) c h);
     --switch-track-on-active: oklch(from var(--switch-track-on) calc(l + var(--anta-solid-l-active)) c h);
-    --switch-thumb: oklch(from var(--switch-track-on) calc(0.15 + 0.85 * clamp(0, (var(--anta-on-solid-flip) - l) * 1000, 1)) 0 h);
+    --_fill-y: color(from var(--switch-track-on) srgb-linear
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1))
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1))
+      calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1)));
+    --switch-thumb: oklch(from var(--_fill-y) calc(0.1 + 0.9 * clamp(0, (var(--anta-on-solid-flip) - l) * 1000, 1)) 0 0);
   }
   a-switch[tone="brand"] {
     --switch-tone-source: var(--anta-seed-brand);

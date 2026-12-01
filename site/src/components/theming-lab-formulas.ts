@@ -116,10 +116,13 @@ const within = (seed: string, min: number, max: number, scale: number, cap: numb
 /** `color` with `by` added to its lightness. */
 const shift = (color: string, by: number) => `oklch(from ${color} calc(l + ${by}) c h)`
 
-/** The label or mark on a solid fill: `light` lightness on a fill darker than
- *  `flip`, 0.15 on a lighter one. */
+/** Relative luminance of a linear sRGB color, each channel clipped to 0–1. */
+const luminance = 'calc(0.2126 * clamp(0, r, 1) + 0.7152 * clamp(0, g, 1) + 0.0722 * clamp(0, b, 1))'
+
+/** The label or mark on a solid fill: `light` lightness on a fill whose
+ *  luminance, as a cube root, is below `flip`, and 0.1 on a lighter one. */
 const onSolid = (fill: string, flip: number, light = 1) =>
-  `oklch(from ${fill} calc(0.15 + ${num(light - 0.15)} * clamp(0, (${flip} - l) * 1000, 1)) 0 h)`
+  `oklch(from color(from ${fill} srgb-linear ${luminance} ${luminance} ${luminance}) calc(0.1 + ${num(light - 0.1)} * clamp(0, (${flip} - l) * 1000, 1)) 0 0)`
 
 const v3 = (min = 0, max = 1, step = 0.005) => ({ min, max, step })
 const pct = { min: 0, max: 100, step: 1 }
@@ -221,7 +224,7 @@ export const SPECS: ComponentSpec[] = [
       { key: 'solidActive', label: 'active L shift', light: -0.1, dark: 0.08, ...v3(-0.3, 0.3) },
       { key: 'solidScale', label: 'fill C scale', light: 1, dark: 0.9, neutral: { light: 2, dark: 2 }, ...v3(0, 2, 0.05), tip: 'Multiplies the seed’s chroma.' },
       { key: 'solidCap', label: 'fill C cap', light: 0.22, dark: 0.2, neutral: { light: 0.02, dark: 0.015 }, ...v3(0, 0.4) },
-      { key: 'flip', label: 'label flip L', light: 0.72, dark: 0.72, ...v3(), tip: 'The label is white on a fill darker than this and dark on a lighter one. 0.72 is where APCA rates the two equal. WCAG 2 puts that point near 0.58.' },
+      { key: 'flip', label: 'label flip', light: 0.566, dark: 0.566, ...v3(), tip: 'The label is white on a fill darker than this and dark on a lighter one. The value is the cube root of the fill’s relative luminance. At 0.566 either label reaches 4.5:1 on any fill.' },
       { key: 'fgMin', label: 'fg L min', light: 0.3, dark: 0.86, neutral: { light: 0.46, dark: 0.86 }, ...v3() },
       { key: 'fgMax', label: 'fg L max', light: 0.46, dark: 0.92, neutral: { light: 0.46, dark: 0.86 }, ...v3() },
       { key: 'fgHover', label: 'fg hover L shift', light: -0.06, dark: 0, ...v3(-0.3, 0.3) },
@@ -279,7 +282,7 @@ export const SPECS: ComponentSpec[] = [
       { key: 'solidMax', label: 'solid L max', light: 0.85, dark: 0.8, neutral: { light: 0.55, dark: 0.48 }, ...v3() },
       { key: 'solidScale', label: 'solid C scale', light: 1, dark: 0.9, neutral: { light: 2, dark: 2 }, ...v3(0, 2, 0.05), tip: 'Multiplies the seed’s chroma.' },
       { key: 'solidCap', label: 'solid C cap', light: 0.22, dark: 0.2, neutral: { light: 0.015, dark: 0.015 }, ...v3(0, 0.4) },
-      { key: 'flip', label: 'label flip L', light: 0.72, dark: 0.72, ...v3(), tip: 'The label is white on a fill darker than this and dark on a lighter one.' },
+      { key: 'flip', label: 'label flip', light: 0.566, dark: 0.566, ...v3(), tip: 'The label is white on a fill darker than this and dark on a lighter one. The value is the cube root of the fill’s relative luminance.' },
       { key: 'tintL', label: 'tint L', light: 0.57, dark: 0.63, neutral: { light: 0.55 }, ...v3() },
       { key: 'tintScale', label: 'tint C scale', light: 1, dark: 1, neutral: { light: 3, dark: 3 }, ...v3(0, 3, 0.05) },
       { key: 'tintCap', label: 'tint C cap', light: 0.16, dark: 0.17, neutral: { light: 0.03, dark: 0.04 }, ...v3(0, 0.4) },
@@ -289,7 +292,7 @@ export const SPECS: ComponentSpec[] = [
       { key: 'textA', label: 'label α %', light: 82, dark: 80, ...pct },
     ],
     groups: [
-      { label: 'Primary', keys: ['solidMin', 'solidMax', 'solidScale', 'solidCap', 'flip'], note: 'Solid fill; the label is white or dark by the fill’s lightness.' },
+      { label: 'Primary', keys: ['solidMin', 'solidMax', 'solidScale', 'solidCap', 'flip'], note: 'Solid fill; the label is white or dark by the fill’s luminance.' },
       { label: 'Secondary', keys: ['tintL', 'tintScale', 'tintCap', 'bgAlpha', 'borderAlpha'] },
       { label: 'Tertiary', keys: ['edgeAlpha'], note: 'Outline alpha; the edge color is --text-2.' },
       { label: 'Label', keys: ['textA'], note: 'Label = --text-2 at this alpha, matching --text-3. Raise for small-text contrast.' },
@@ -345,7 +348,7 @@ ${sel}[priority="primary"] { --tag-text: ${onSolid('var(--tag-bg-solid)', v.flip
       { key: 'solidActive', label: 'active L shift', light: -0.1, dark: 0.08, neutral: { light: -0.2, dark: 0.08 }, ...v3(-0.3, 0.3) },
       { key: 'solidScale', label: 'fill C scale', light: 1, dark: 0.9, neutral: { light: 1, dark: 1 }, ...v3(0, 2, 0.05), tip: 'Multiplies the seed’s chroma.' },
       { key: 'solidCap', label: 'fill C cap', light: 0.22, dark: 0.2, neutral: { light: 0.4, dark: 0.4 }, ...v3(0, 0.4) },
-      { key: 'flip', label: 'checkmark flip L', light: 0.72, dark: 0.72, ...v3(), tip: 'The checkmark is light on a fill darker than this and dark on a lighter one.' },
+      { key: 'flip', label: 'checkmark flip', light: 0.566, dark: 0.566, ...v3(), tip: 'The checkmark is light on a fill darker than this and dark on a lighter one.' },
       { key: 'markL', label: 'checkmark L', light: 0.97, dark: 0.97, neutral: { dark: 0.935 }, ...v3(), tip: 'Lightness of the checkmark on a fill darker than the flip point.' },
     ],
     groups: [{ label: 'Fill', keys: ['solidMin', 'solidMax', 'solidHover', 'solidActive', 'solidScale', 'solidCap', 'flip', 'markL'] }],
@@ -369,7 +372,7 @@ ${sel}[priority="primary"] { --tag-text: ${onSolid('var(--tag-bg-solid)', v.flip
       { key: 'solidActive', label: 'active L shift', light: -0.1, dark: 0.08, neutral: { light: -0.2, dark: 0.08 }, ...v3(-0.3, 0.3) },
       { key: 'solidScale', label: 'fill C scale', light: 1, dark: 0.9, neutral: { light: 1, dark: 1 }, ...v3(0, 2, 0.05), tip: 'Multiplies the seed’s chroma.' },
       { key: 'solidCap', label: 'fill C cap', light: 0.22, dark: 0.2, neutral: { light: 0.4, dark: 0.4 }, ...v3(0, 0.4) },
-      { key: 'flip', label: 'dot flip L', light: 0.72, dark: 0.72, ...v3(), tip: 'The dot is light on a fill darker than this and dark on a lighter one.' },
+      { key: 'flip', label: 'dot flip', light: 0.566, dark: 0.566, ...v3(), tip: 'The dot is light on a fill darker than this and dark on a lighter one.' },
       { key: 'markL', label: 'dot L', light: 0.97, dark: 0.97, neutral: { dark: 0.935 }, ...v3(), tip: 'Lightness of the dot on a fill darker than the flip point.' },
     ],
     groups: [{ label: 'Fill', keys: ['solidMin', 'solidMax', 'solidHover', 'solidActive', 'solidScale', 'solidCap', 'flip', 'markL'] }],

@@ -16,7 +16,8 @@ import styles from './SeedLab.module.css'
  *
  * Roles fall into three classes:
  * - Solid fills take the seed's lightness inside a wide window. The label on
- *   top switches between white and dark at the flip point.
+ *   top switches between white and dark at the flip point, measured on the
+ *   fill's relative luminance.
  * - Text-like foregrounds take the seed's lightness inside a narrow window,
  *   bounded by the surface behind them.
  * - Tinted backgrounds and borders keep a pinned lightness.
@@ -36,10 +37,10 @@ interface Limits {
   solid: [number, number]
   /** `--anta-solid-c-scale` and `--anta-solid-c-max`. */
   solidChroma: { scale: number; cap: number }
-  /** `--anta-on-solid-flip`. The label is white on a fill darker than this, and
-   *  dark on a lighter one. 0.72 is where APCA rates the two labels equal,
-   *  within 0.03 across hues. WCAG 2 puts that point near 0.58, so a white
-   *  label on a fill between the two is below 4.5:1. */
+  /** `--anta-on-solid-flip`, the cube root of the fill's relative luminance.
+   *  The label is white on a fill darker than this, and dark on a lighter one.
+   *  At 0.566 WCAG 2 rates the two labels equal, at 4.5:1, for every hue. APCA
+   *  rates them equal near 0.72. */
   flip: number
   /** Lightness of the dark label. */
   onLight: number
@@ -55,8 +56,8 @@ const LIMITS: Record<Scheme, Limits> = {
   light: {
     solid: [0.42, 0.85],
     solidChroma: { scale: 1, cap: 0.22 },
-    flip: 0.72,
-    onLight: 0.15,
+    flip: 0.566,
+    onLight: 0.1,
     fg: [0.3, 0.46],
     fgChromaCap: 0.17,
     tintedSurface: [0.935, 0.0375],
@@ -64,8 +65,8 @@ const LIMITS: Record<Scheme, Limits> = {
   dark: {
     solid: [0.38, 0.8],
     solidChroma: { scale: 0.9, cap: 0.2 },
-    flip: 0.72,
-    onLight: 0.15,
+    flip: 0.566,
+    onLight: 0.1,
     fg: [0.86, 0.92],
     fgChromaCap: 0.13,
     tintedSurface: [0.205, 0.0688],
@@ -222,7 +223,8 @@ interface StripProps {
   seed: string
   seedL: number
   window: [number, number]
-  /** Draws the label threshold when set. */
+  /** Draws the label threshold when set, as the lightness where this seed's
+   *  fill reaches the flip luminance. */
   flip?: number
   summary: string
 }
@@ -262,7 +264,7 @@ function Strip({ title, seed, seedL, window: [min, max], flip, summary }: StripP
         <span>
           allowed {fmt(min)} to {fmt(max)}
         </span>
-        {flip != null ? <span>dashed line: label turns dark above {fmt(flip)}</span> : null}
+        {flip != null ? <span>dashed line: label turns dark above lightness {fmt(flip)} for this seed</span> : null}
       </div>
     </div>
   )
@@ -304,21 +306,31 @@ function contrastOf(fg: Rgb, bg: Rgb): Contrast {
   }
 }
 
+/** OKLCH to linear sRGB, without gamut mapping. */
+function oklchToLinear(l: number, c: number, h: number): Rgb {
+  const a = c * Math.cos((h * Math.PI) / 180)
+  const b = c * Math.sin((h * Math.PI) / 180)
+  const L = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const M = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const S = (l - 0.0894841775 * a - 1.291485548 * b) ** 3
+  return [
+    4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S,
+    -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
+    -0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S,
+  ]
+}
+
+/** A fill's position on the `--anta-on-solid-flip` scale: the cube root of its
+ *  relative luminance, with each channel clipped to 0–1 as the CSS rule does. */
+function lumaOf(l: number, c: number, h: number) {
+  const [r, g, b] = oklchToLinear(l, c, h).map((v) => Math.min(1, Math.max(0, v)))
+  return Math.cbrt(0.2126 * r + 0.7152 * g + 0.0722 * b)
+}
+
 /** OKLCH to 8-bit sRGB. Out-of-gamut colors lose chroma until they fit, which
  *  keeps lightness and hue as CSS gamut mapping intends. */
 function oklchToRgb(l: number, c: number, h: number): Rgb {
-  const linear = (chromaValue: number) => {
-    const a = chromaValue * Math.cos((h * Math.PI) / 180)
-    const b = chromaValue * Math.sin((h * Math.PI) / 180)
-    const L = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3
-    const M = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3
-    const S = (l - 0.0894841775 * a - 1.291485548 * b) ** 3
-    return [
-      4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S,
-      -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
-      -0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S,
-    ]
-  }
+  const linear = (chromaValue: number) => oklchToLinear(l, chromaValue, h)
   let fit = c
   let rgb = linear(fit)
   while (fit > 0 && rgb.some((v) => v < -0.0005 || v > 1.0005)) {
@@ -352,13 +364,21 @@ function consequences(scheme: Scheme, k: Limits) {
   // The fill nearest the page in lightness is the hardest to tell from it.
   const nearPage = scheme === 'light' ? k.solid[1] : k.solid[0]
   const shape = weakest(k.solidChroma.cap, (c, h) => [oklchToRgb(nearPage, c, h), page])
-  // A label is weakest on the lightest fill that still takes white and on the
-  // darkest one that takes dark. Both sit at the flip point when it is inside
-  // the window.
-  const whiteAt = clamp(k.solid[0], k.flip, k.solid[1])
+  // The label follows the fill's luminance, so for every hue it is weakest on
+  // a fill at the flip point. Fills in the window may not reach that point; the
+  // weakest then sits at the nearest luminance they do reach.
+  const lumas: number[] = []
+  for (let h = 0; h < 360; h += 4) {
+    for (let step = 0; step <= 6; step++) {
+      const c = (k.solidChroma.cap * step) / 6
+      lumas.push(lumaOf(k.solid[0], c, h), lumaOf(k.solid[1], c, h))
+    }
+  }
+  const [lo, hi] = [Math.min(...lumas), Math.max(...lumas)]
+  // A grey of lightness `luma` has the same luminance as any fill at `luma`.
   const label = [
-    k.flip > k.solid[0] ? weakest(k.solidChroma.cap, (c, h) => [white, oklchToRgb(whiteAt, c, h)]) : null,
-    k.flip < k.solid[1] ? weakest(k.solidChroma.cap, (c, h) => [dark, oklchToRgb(whiteAt, c, h)]) : null,
+    k.flip > lo ? contrastOf(white, oklchToRgb(Math.min(k.flip, hi), 0, 0)) : null,
+    k.flip < hi ? contrastOf(dark, oklchToRgb(Math.max(k.flip, lo), 0, 0)) : null,
   ].filter((v): v is Contrast => v != null)
   // Text is weakest at the window end nearest the surface, over the most
   // tinted background of its own tone.
@@ -457,9 +477,13 @@ interface PanelProps {
 function Panel({ scheme, seed, k, onChange }: PanelProps) {
   const worst = useMemo(() => consequences(scheme, k), [scheme, k])
   const light = scheme === 'light'
-  const [l, c] = seedOklch(seed)
+  const [l, c, h] = seedOklch(seed)
   const solidL = clamp(k.solid[0], l, k.solid[1])
   const solidC = Math.min(c * k.solidChroma.scale, k.solidChroma.cap)
+  const solidLuma = lumaOf(solidL, solidC, h)
+  // The lightness where this seed's fill reaches the flip luminance.
+  let flipL = 0.5
+  for (let step = 0.25; step > 0.0005; step /= 2) flipL += lumaOf(flipL, solidC, h) < k.flip ? step : -step
   const fgL = clamp(k.fg[0], l, k.fg[1])
   const scope = `seedlab-before-${scheme}`
 
@@ -507,8 +531,8 @@ function Panel({ scheme, seed, k, onChange }: PanelProps) {
           seed={seed}
           seedL={l}
           window={k.solid}
-          flip={k.flip}
-          summary={`${how(l, solidL)}, ${solidL < k.flip ? 'white' : 'dark'} label, chroma ${fmt(c)} to ${fmt(solidC)}`}
+          flip={flipL}
+          summary={`${how(l, solidL)}, ${solidLuma < k.flip ? 'white' : 'dark'} label, chroma ${fmt(c)} to ${fmt(solidC)}`}
         />
         <Knob
           note={
@@ -529,7 +553,7 @@ function Panel({ scheme, seed, k, onChange }: PanelProps) {
           />
         </Knob>
         <Knob
-          note="Where the label switches from white to dark. APCA rates the two labels equal near 0.72. WCAG 2 puts that point near 0.58."
+          note="Where the label switches from white to dark, as the cube root of the fill's relative luminance. WCAG 2 rates the two labels equal at 0.566 for every hue. APCA rates them equal near 0.72."
           consequence={`Weakest label on a fill: ${worst.label.wcag.toFixed(1)}:1, APCA ${worst.label.apca.toFixed(0)}`}
         >
           <Slider
@@ -540,7 +564,7 @@ function Panel({ scheme, seed, k, onChange }: PanelProps) {
             step={0.01}
             value={k.flip}
             markers={[
-              { value: 0.58, label: 'WCAG 2' },
+              { value: 0.566, label: 'WCAG 2' },
               { value: 0.72, label: 'APCA' },
             ]}
             onValueChange={(_e, { value }) => onChange({ flip: value as number })}

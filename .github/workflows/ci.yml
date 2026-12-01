@@ -56,6 +56,7 @@ jobs:
         run: |
           if [ -z "$TEST_BASE_SHA" ]; then
             echo 'tag=true' >> "$GITHUB_OUTPUT"
+            echo 'label-contrast=true' >> "$GITHUB_OUTPUT"
             echo 'typography=true' >> "$GITHUB_OUTPUT"
             echo 'value-ownership=true' >> "$GITHUB_OUTPUT"
             echo 'selection=true' >> "$GITHUB_OUTPUT"
@@ -91,6 +92,16 @@ jobs:
             echo 'tag=true' >> "$GITHUB_OUTPUT"
           else
             echo 'tag=false' >> "$GITHUB_OUTPUT"
+          fi
+          changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
+            'src/elements/a-tag.*' 'src/elements/a-button.*' src/elements/index.ts \
+            src/{tokens,reset,theme-antune}.css \
+            tests/label-contrast.mjs 'tests/component*.mjs' \
+            .github/workflows/{ci,component-tests}.yml package.json pnpm-lock.yaml pnpm-workspace.yaml site/package.json)
+          if [ -n "$changed" ]; then
+            echo 'label-contrast=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'label-contrast=false' >> "$GITHUB_OUTPUT"
           fi
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
             'src/elements/a-button.*' 'src/elements/a-tab*' 'src/elements/a-input*' \

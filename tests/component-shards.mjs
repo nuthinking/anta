@@ -7,6 +7,7 @@ const suiteNames = {
   'input-autocomplete': 'InputAutocomplete',
   'input-number': 'InputNumber',
   'input-time': 'InputTime',
+  'label-contrast': 'Label contrast',
   selection: 'Selection state',
   'value-ownership': 'Controlled and uncontrolled values',
 }
