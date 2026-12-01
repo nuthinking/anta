@@ -376,3 +376,53 @@ line-height, or padding-compensation wiring.
 
 - **Props table is automatic.** `<PropsTable component="Button" />` derives everything from `src/api.json` (typedoc) and `PropsTable.astro` owns the rendering, so it's uniform across pages — don't hand-format props. How it renders (for reference, all in `PropsTable.astro`): prop name = monospace, weight 475, no code pill; the optional `?` is a separate `--text-5` element with `user-select: none` (double-click selects just the name, copy omits the `?`); the type column lists each union member on its own line (no `|`), with **type names** (`string`/`number`/`boolean` and named types like `IconShape`) as plain `--text-3` monospace and **literal values** as copyable `<code>` pills with the surrounding quotes stripped (e.g. `neutral`); "no value" em-dashes in the Type/Default columns use `--text-5`.
 - **Each component page ends with a `## Styling` `<Disclosure>`, not a token table.** Per the [`../src/AGENTS.md`](../src/AGENTS.md) "Documented styling surface" doctrine, it leads with the props + the single `--{component}-tone-source` custom-color knob, then shows how to customize everything else with **plain CSS** (light-DOM components) or **`::part(...)`** (shadow-DOM components) — with a short `tsx folded` / `css folded` example. Do **not** enumerate the internal per-state output tokens (`--*-fill*`, `--*-bg`, `--*-fg`, …) as an override table, and examples must not set those `--*` vars. If you do list a kept knob (`--*-tone-source`, `--checkbox-mask-*`, `--expander-gutter`), it stays normal `` `code` `` (copyable code-pill styling is automatic).
+
+## Theme configurator
+
+The "Theme configurator" disclosure on `/theming/` lives in
+`src/components/theme-configurator/`. It only generates CSS and never requires
+package changes.
+
+- **A theme built on Default is mostly seeds.** Anta derives every color from
+  its seeds, so `generate.ts` writes the seeds that changed, the type tokens,
+  the serif title rule, and the corner rules. There are no per-component color
+  lines and no fine-tuning.
+- **`templates.ts` reads `tokens.css`** (through Vite `?raw` in `sources.ts`,
+  from disk in tests) for the neutral tokens and the font sizes, and throws
+  when they change shape. Do not rebuild it on `theming-lab-formulas.ts`; that
+  file only approximates the shipped formulas.
+- **Neutral and Status follow the brand by default.** Tinted neutral turns
+  the base's neutral with the brand hue; Grey drops the chroma of the neutral
+  tokens. Status (`harmonizedStatus`) moves each status color at most 8° in hue
+  and 15% in chroma toward the brand, relative to the base's own brand, so that
+  brand reproduces the base exactly. The Status swatches show the colors in
+  use. Edit only opens the pickers; the first status change overrides all four,
+  and Reset (shown only then) returns to following the brand.
+- Seeds and role tokens stay unlayered, like `tokens.css`; component lines go
+  in `@layer anta.theme`.
+- **The preview** is `/theme-preview/` (`ThemeScreens.tsx`) in an iframe, driven
+  by `anta-theme-preview` messages carrying the theme, mode, CSS, and view. User
+  CSS is applied only inside that iframe. The Screens view shows three app
+  screens in one column (Dashboard, Runs, New run); the other view is
+  `ThemeCatalog.tsx`, every component in its tones, priorities and states. The
+  preview fills the page's width; below 640px a screen keeps that width and
+  zooms out.
+- **Charts take their colors as values.** `@antadesign/plot` draws on a canvas,
+  so `ThemeChart.tsx` reads the theme's resolved colors and passes them in,
+  each as an explicit light and dark pair (Plot adapts a single value for dark
+  mode itself). Plot measures in on-screen pixels, so a chart sits in a box that
+  undoes the screen's CSS zoom and scales its own text and margins.
+- **Style follows the Playground**: bordered `--bg-pane` boxes with uppercase
+  header strips, divided sections, and a label-column form built from Anta
+  components. Wireframes set structure only.
+- Antune and Antithesis set literal colors that seeds do not reach.
+  `rederive.ts` rewrites those literals for new seeds: each takes its tone from
+  its token or selector name, keeps its lightness, and follows its seed's hue
+  and chroma change. The theme's own seeds reproduce the shipped file exactly
+  (tested). Their export is the whole theme file.
+- **View CSS is read-only.** `CodeView.tsx` colors the file with Shiki, loaded
+  on first use with the Playground's themes.
+- `pnpm test` runs `tests/theme-configurator.test.mjs`. Run it after changing
+  the engine or `tokens.css`.
+
+The previous lab moved to the unlinked `/internal/theming-lab/`.

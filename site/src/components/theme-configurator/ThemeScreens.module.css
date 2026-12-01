@@ -1,0 +1,196 @@
+.page {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 16px;
+  /* Room for the configurator's floating layout and color-mode controls. */
+  padding-top: 52px;
+  box-sizing: border-box;
+  background: var(--bg-2);
+  color: var(--text-2);
+}
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+}
+/* One column that fills the preview. Zoom comes from `layout()` on narrow spaces. */
+.screens {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.figure {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+/* Same spec as the configurator panel's group captions. */
+.caption {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.screen {
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--border-5);
+  border-radius: 6px;
+  background: var(--bg-1);
+}
+.main {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 24px 28px;
+  min-width: 0;
+  overflow: hidden;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.statValue {
+  font-size: var(--font-size-heading-2);
+  line-height: var(--line-height-heading-2);
+  font-weight: 600;
+  color: var(--text-1);
+}
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.table {
+  display: grid;
+  border: 1px solid var(--border-5);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.tableRow,
+.selectedRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-5);
+}
+.selectedRow {
+  background: var(--bg-3-brand);
+}
+/* Runs table: checkbox, name, scope, status, time, open. */
+.runRow {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 96px 112px 64px 28px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-5);
+}
+.runRow:last-child,
+.tableRow:last-child {
+  border-bottom: 0;
+}
+.runHead {
+  background: var(--bg-2);
+}
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px auto;
+  align-items: center;
+  gap: 8px;
+}
+.tabLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.stripLabel {
+  width: 80px;
+  font-size: var(--font-size-tiny);
+  color: var(--text-3);
+  text-transform: capitalize;
+}
+.swatches {
+  display: flex;
+  gap: 4px;
+}
+.swatches i {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--text-1) 10%, transparent);
+}
+.swatches span {
+  width: 8px;
+}
+
+/* All components. */
+.catalog {
+  display: grid;
+  gap: 24px;
+  padding: 24px 28px;
+}
+.catalogGroup {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+/* Dividers sit between groups, as between the sections of the controls panel. */
+.catalogGroup + .catalogGroup {
+  padding-top: 24px;
+  border-top: 1px solid var(--border-5);
+}
+.catalogTitle {
+  margin: 0;
+  font-family: inherit;
+  font-variation-settings: inherit;
+  font-size: var(--font-size-medium);
+  line-height: var(--line-height-medium);
+  font-weight: 600;
+  color: var(--text-1);
+}
+.catalogRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.catalogFields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
