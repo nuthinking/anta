@@ -352,8 +352,9 @@ package changes.
   endpoint, so the deployed docs hide the link (`import.meta.env.DEV`). Serving
   it from a deployment needs a server-side reader, such as a Cloudflare Worker
   with Browser Rendering; only `readPage()` would change. The endpoint accepts
-  same-origin requests only, one at a time, and refuses private and loopback
-  addresses. `node site/scripts/brand-colors.mjs <url>` prints the three
+  same-origin requests only and refuses private and loopback addresses. It
+  reads one site at a time: a new request, or the page dropping its request,
+  ends the read in progress. `node site/scripts/brand-colors.mjs <url>` prints the three
   brand candidates from the command line.
   The results step shows a preview (a compact Dashboard screen) drawn with the
   picked suggestions. It is the same `/theme-preview/` document in its `sample`
