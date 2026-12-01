@@ -15,7 +15,8 @@ export default function themeFromUrl() {
     name: 'anta-theme-from-url',
     hooks: {
       'astro:server:setup': ({ server }) => {
-        let busy = false
+        // One read at a time: a new request, or the page giving up on its request, ends the read in progress.
+        let current = null
         server.middlewares.use(async (req, res, next) => {
           if (!req.url?.startsWith(PATH.slice(0, -1))) return next()
           const send = (status, body) => {
@@ -29,7 +30,6 @@ export default function themeFromUrl() {
           const host = req.headers.host
           const origin = req.headers.origin
           if (!origin || new URL(origin).host !== host || req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'Same-origin requests only.' })
-          if (busy) return send(429, { error: 'Another website is being read. Try again in a moment.' })
 
           let raw = ''
           for await (const chunk of req) {
@@ -44,20 +44,24 @@ export default function themeFromUrl() {
           }
           if (typeof url !== 'string' || !url.trim()) return send(400, { error: 'Enter a website address.' })
 
-          busy = true
+          current?.abort()
+          const mine = new AbortController()
+          current = mine
+          res.on('close', () => mine.abort())
           try {
             const { checkUrl, readPage } = await import('../lib/theme-from-url/read-page.mjs')
             const checked = await checkUrl(url.trim())
             if (checked.error) return send(400, { error: checked.error })
-            send(200, await readPage(checked.url))
+            send(200, await readPage(checked.url, { signal: mine.signal }))
           } catch (error) {
+            if (mine.signal.aborted) return res.writableEnded || send(409, { error: 'Replaced by a newer request.' })
             const message = String(error?.message ?? error)
             if (/Executable doesn't exist|browserType\.launch/i.test(message)) {
               return send(500, { error: 'No headless browser found. Run `pnpm --filter anta-site exec playwright install chromium`, or install Google Chrome.' })
             }
             send(502, { error: /timeout/i.test(message) ? 'The website took too long to load.' : `Could not read the website: ${message.split('\n')[0]}` })
           } finally {
-            busy = false
+            if (current === mine) current = null
           }
         })
       },

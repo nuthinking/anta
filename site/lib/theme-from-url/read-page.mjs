@@ -146,8 +146,8 @@ function collect() {
   }
 }
 
-/** Renders `url` and returns the raw readings. */
-export async function readPage(url) {
+/** Renders `url` and returns the raw readings. Aborting `signal` closes the page, which rejects the read. */
+export async function readPage(url, { signal } = {}) {
   const b = await browser()
   const context = await b.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'light', javaScriptEnabled: true })
   // Block requests that would reach the local network, including after redirects.
@@ -156,13 +156,17 @@ export async function readPage(url) {
     if (host === 'localhost' || (isIP(host) && isPrivateAddress(host))) return route.abort()
     return route.continue()
   })
+  const stop = () => context.close().catch(() => {})
+  signal?.addEventListener('abort', stop, { once: true })
   try {
+    if (signal?.aborted) throw new Error('Read aborted.')
     const page = await context.newPage()
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT })
     await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
     const readings = await page.evaluate(collect)
     return { url: page.url(), title: await page.title(), readings }
   } finally {
-    await context.close()
+    signal?.removeEventListener('abort', stop)
+    await stop()
   }
 }
