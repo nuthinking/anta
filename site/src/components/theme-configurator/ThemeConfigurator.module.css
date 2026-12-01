@@ -249,9 +249,9 @@
 .websiteDialog {
   --dialog-width: min(480px, 90vw);
 }
-/* The preview is drawn 640px wide; the results step fits it without scaling. */
+/* Wide enough, when the window allows, for the feature chips to stay on one row. */
 .websiteDialogWide {
-  --dialog-width: min(682px, 90vw);
+  --dialog-width: min(880px, 90vw);
 }
 /* Labels in the first column, so their values start on one line. */
 .fromWebsiteList {
@@ -277,6 +277,7 @@
   border-radius: 6px;
   background: white;
   color-scheme: light;
+  transition: opacity 0.15s;
 }
 .brandRow {
   display: flex;
@@ -285,15 +286,16 @@
 }
 .brandDots {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
-/* A color dot inside a ring; the ring shows on the picked one. */
+/* A 20px swatch like the ones in the sidebar (3px corners), inside a ring that
+   shows on the picked one. The ring's 8px radius leaves the swatch its 3px. */
 .brandDot {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   padding: 3px;
   border: 2px solid transparent;
-  border-radius: 50%;
+  border-radius: 8px;
   background: var(--_dot);
   background-clip: content-box;
   cursor: pointer;
@@ -321,8 +323,31 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* Chips take the colors of secondary Tabs: an unpicked one is muted text on
+   nothing; a picked one has the tab's faint fill, hairline ring and full text. */
+.chip {
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--text-3);
+}
+.chip:hover {
+  color: var(--text-2);
+}
+.chip[aria-pressed='true'] {
+  background-color: light-dark(
+    oklch(from var(--anta-seed-neutral) 0.55 0.008 h / 0.03),
+    oklch(from var(--anta-seed-neutral) 0.8 0.008 h / 0.08)
+  );
+  box-shadow: inset 0 0 0 0.5px var(--border-2);
+  color: var(--text-1);
+}
 .chipLabel {
-  color: var(--text-4);
+  color: var(--text-3);
+}
+/* On a picked chip the check and the property name take the ring's tint, at a
+   lightness that still reads as text. */
+.chip[aria-pressed='true'] :is(a-icon, .chipLabel) {
+  color: light-dark(oklch(from var(--border-2) 0.48 c h), oklch(from var(--border-2) 0.74 c h));
 }
 .candidate {
   display: inline-flex;

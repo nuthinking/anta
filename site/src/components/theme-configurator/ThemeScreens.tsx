@@ -333,7 +333,7 @@ export default function ThemeScreens() {
     // iframe's current height, so it could only ever grow.
     const page = document.querySelector<HTMLElement>('[data-preview-page]')!
     const sizer = new ResizeObserver(() => {
-      parent.postMessage({ type: 'anta-theme-preview-size', height: Math.ceil(page.getBoundingClientRect().height) }, location.origin)
+      parent.postMessage({ type: 'anta-theme-preview-size', view, height: Math.ceil(page.getBoundingClientRect().height) }, location.origin)
     })
     sizer.observe(page)
     return () => sizer.disconnect()

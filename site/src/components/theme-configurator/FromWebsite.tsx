@@ -82,7 +82,11 @@ function Swatch({ hex }: { hex: string }) {
  */
 function Sample({ state }: { state: ThemeState }) {
   const frame = useRef<HTMLIFrameElement>(null)
-  const [height, setHeight] = useState(180)
+  // The document starts on its full-screens view; until it reports the sample's
+  // size the frame holds the sample's usual height and stays hidden, so the
+  // dialog neither jumps nor shows the wrong content.
+  const [height, setHeight] = useState(420)
+  const [ready, setReady] = useState(false)
   const css = useMemo(() => previewCss(state), [state])
   const post = () => frame.current?.contentWindow?.postMessage(
     { type: 'anta-theme-preview', theme: previewTheme(state), dark: false, css, view: 'sample', family: null },
@@ -93,12 +97,15 @@ function Sample({ state }: { state: ThemeState }) {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) return
       if (event.data?.type === 'anta-theme-preview-ready') post()
-      if (event.data?.type === 'anta-theme-preview-size' && Number.isFinite(event.data.height)) setHeight(Math.max(80, event.data.height))
+      if (event.data?.type === 'anta-theme-preview-size' && event.data.view === 'sample' && Number.isFinite(event.data.height)) {
+        setHeight(Math.max(80, event.data.height))
+        setReady(true)
+      }
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   })
-  return <iframe ref={frame} src="/theme-preview/" title="Sample with the picked suggestions" className={styles.fromWebsiteSample} style={{ height: `${height}px` }} />
+  return <iframe ref={frame} src="/theme-preview/" title="Sample with the picked suggestions" className={styles.fromWebsiteSample} style={{ height: `${height}px`, opacity: ready ? 1 : 0 }} />
 }
 
 export default function FromWebsite({ state, open, onOpenChange, onApply }: {
@@ -122,10 +129,15 @@ export default function FromWebsite({ state, open, onOpenChange, onApply }: {
   // Every opening starts empty. Resetting on open, not on close, keeps the
   // previous content visible while the dialog animates out.
   // Bumped on every opening, so a read still running from a previous opening is dropped.
+  const row = useRef<HTMLDivElement>(null)
   const session = useRef(0)
+  // The request in flight, so closing the dialog or reading another address ends it on the server too.
+  const request = useRef<AbortController | null>(null)
   useEffect(() => {
-    if (!open) return
+    // Opening and closing both drop the read in flight.
     session.current++
+    request.current?.abort()
+    if (!open) return
     setUrl('')
     setChecked(false)
     setLoading(false)
@@ -133,16 +145,21 @@ export default function FromWebsite({ state, open, onOpenChange, onApply }: {
     setResult(null)
     setBrand(null)
     setPicked(new Set())
+    // The dialog moves focus to itself as it opens; the address field takes it right after.
+    const focus = setTimeout(() => row.current?.querySelector('a-input')?.shadowRoot?.querySelector('input')?.focus(), 60)
+    return () => clearTimeout(focus)
   }, [open])
 
   const read = async () => {
     setChecked(true)
     if (!valid || loading) return
     const mine = session.current
+    request.current?.abort()
+    const controller = request.current = new AbortController()
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url }) })
+      const res = await fetch(ENDPOINT, { signal: controller.signal, method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url }) })
       const body = await res.json().catch(() => ({ error: res.status === 404 ? 'Reading websites needs the local dev server.' : 'Unexpected response.' }))
       if (mine !== session.current) return
       if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status}).`)
@@ -161,7 +178,6 @@ export default function FromWebsite({ state, open, onOpenChange, onApply }: {
   }
 
   // "Change" returns to the address step with the address selected, ready to replace.
-  const row = useRef<HTMLDivElement>(null)
   const [reselect, setReselect] = useState(false)
   const change = () => {
     setResult(null)
@@ -211,7 +227,7 @@ export default function FromWebsite({ state, open, onOpenChange, onApply }: {
       footer={
         <div className={styles.dialogFooter}>
           <span />
-          <Button priority="quaternary" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={() => onOpenChange(false)}>Cancel</Button>
           {/* One main action per step: analyze the address first, then apply what was found. */}
           {s
             ? <Button tone="brand" priority="primary" onClick={apply}>Apply</Button>
@@ -258,11 +274,11 @@ export default function FromWebsite({ state, open, onOpenChange, onApply }: {
               <div className={styles.chips}>
                 {rows.map((row) => {
                   const on = picked.has(row.key)
-                  const chip = { size: 'small' as const, selected: on, title: row.source, onClick: () => toggle(row.key, !on) }
                   const label = <span className={styles.candidate}><span className={styles.chipLabel}>{row.label}:</span>{row.value}</span>
-                  return on
-                    ? <Button key={row.key} {...chip} priority="secondary" icon="check">{label}</Button>
-                    : <Button key={row.key} {...chip} priority="tertiary" icon="plus">{label}</Button>
+                  return (
+                    <Button key={row.key} className={styles.chip} size="small" priority="tertiary" selected={on} icon={on ? 'check' : 'plus'}
+                      title={row.source} onClick={() => toggle(row.key, !on)}>{label}</Button>
+                  )
                 })}
               </div>
               <div className={styles.fromWebsitePreview}>
