@@ -238,7 +238,7 @@
   /* On a colored primary the text turns dark when the fill is light. The
      higher specificity also out-ranks the custom-tone `--tag-text`. */
   a-tag[priority="primary"][tone]:not([tone=""], [tone="neutral"]) {
-    --tag-text: oklch(from var(--tag-bg-solid) calc(0.15 + 0.85 * clamp(0, (0.72 - l) * 1000, 1)) 0 h);
+    --tag-text: oklch(from var(--tag-bg-solid) calc(0.1 + 0.9 * clamp(0, (0.566 - l) * 1000, 1)) 0 h);
   }
 
   /* Tertiary — no fill, just a deeper-hue outline (`--tag-edge` at the edge
