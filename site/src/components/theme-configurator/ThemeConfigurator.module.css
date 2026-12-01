@@ -170,10 +170,6 @@
   gap: 8px;
   min-width: 0;
 }
-/* A link-style action: no padding, so it lines up with the text above. */
-.textAction {
-  justify-self: start;
-}
 /* A field's label, with an optional small action at the end of its line. */
 .fieldHead {
   display: flex;
@@ -182,17 +178,15 @@
   gap: 8px;
   min-width: 0;
 }
-.swatches {
-  display: flex;
-  gap: 4px;
+/* The four status colors, two by two. */
+.statusGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
-/* Status swatches match the 20px swatch inside the color pickers' fields. */
-.swatch {
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--text-1) 15%, transparent);
+/* A text action on its own row, aligned with the controls above. */
+.textAction {
+  justify-self: start;
 }
 .frame {
   display: block;

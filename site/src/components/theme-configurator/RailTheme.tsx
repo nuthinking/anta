@@ -37,7 +37,6 @@ export default function RailTheme({ state, update, onBase, pickerRev }: {
   /** Changes when seeds change from outside the pickers, so they remount with the new value. */
   pickerRev: number
 }) {
-  const [statusOpen, setStatusOpen] = useState(false)
   const shipped = state.base !== 'default'
   const [statusRev, setStatusRev] = useState(0)
   const own = seedsFor(state.base)
@@ -76,10 +75,11 @@ export default function RailTheme({ state, update, onBase, pickerRev }: {
    * the pad and HEX/RGB/HSL/OKLCH entry. It reads `value` only at mount, so
    * `pickerRev` remounts it after outside changes such as Reset.
    */
+  const colorField = (tone: keyof ThemeState['seeds'], label: string) => (
+    <ColorPicker key={pickerKey(tone)} size="medium" layout="bare" label={label} value={pickerValue(tone)} onChange={(hex: string) => setSeed(tone, hex.slice(0, 7))} />
+  )
   const picker = (tone: keyof ThemeState['seeds'], label: string) => (
-    <Field key={tone} label={label}>
-      <ColorPicker key={pickerKey(tone)} size="medium" layout="bare" label={label} value={pickerValue(tone)} onChange={(hex: string) => setSeed(tone, hex.slice(0, 7))} />
-    </Field>
+    <Field key={tone} label={label}>{colorField(tone, label)}</Field>
   )
 
   return (
@@ -90,24 +90,22 @@ export default function RailTheme({ state, update, onBase, pickerRev }: {
             options={BASES.map((b) => ({ value: b.id, label: b.label }))}
             onStateChange={(_e: unknown, d: { next: string | null }) => d.next && d.next !== state.base && onBase(d.next as Base)} />
         </div>
+        {/* The brand is the seed the colors below follow, so it belongs with the theme. */}
+        {picker('brand', 'Brand color')}
       </Section>
 
       <Section title="Colors">
-        {picker('brand', 'Brand')}
         <Seg label="Neutral" options={['Grey', 'Tinted', 'Custom']}
           value={['grey', 'tinted', 'custom'].indexOf(state.neutral)}
           onChange={(i) => update((s) => ({ ...s, neutral: (['grey', 'tinted', 'custom'] as const)[i] }))} />
         {state.neutral === 'custom' && picker('neutral', 'Neutral')}
-        <Field label="Status" action={statusOpen
-          // While editing, Done is the way out, so it is the prominent action.
-          ? <Button tone="brand" priority="primary" size="small" onClick={() => setStatusOpen(false)}>Done</Button>
-          : <Button priority="quaternary" size="small" paddingless onClick={() => setStatusOpen(true)}>Edit</Button>}>
-          {/* The colors in use. Hidden while editing: the pickers below show the same colors. */}
-          {!statusOpen && <span className={styles.swatches}>{STATUS.map((tone) => <span key={tone} className={styles.swatch} title={tone} style={{ background: inUse[tone] }} />)}</span>}
-        </Field>
-        {statusOpen && STATUS.map((tone) => picker(tone, tone[0].toUpperCase() + tone.slice(1)))}
-        {statusOpen && statusOverridden && (
-          <Button priority="quaternary" paddingless className={styles.textAction} onClick={resetStatus}>Reset</Button>
+        {/* The four status colors, two by two. They follow the brand until one is
+            changed; Reset then returns them to following it. */}
+        <div className={styles.statusGrid}>
+          {STATUS.map((tone) => picker(tone, tone[0].toUpperCase() + tone.slice(1)))}
+        </div>
+        {statusOverridden && (
+          <Button priority="quaternary" size="small" paddingless className={styles.textAction} onClick={resetStatus}>Reset status colors</Button>
         )}
       </Section>
 

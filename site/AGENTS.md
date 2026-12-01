@@ -395,9 +395,9 @@ package changes.
   the base's neutral with the brand hue; Grey drops the chroma of the neutral
   tokens. Status (`harmonizedStatus`) moves each status color at most 8° in hue
   and 15% in chroma toward the brand, relative to the base's own brand, so that
-  brand reproduces the base exactly. The Status swatches show the colors in
-  use. Edit only opens the pickers; the first status change overrides all four,
-  and Reset (shown only then) returns to following the brand.
+  brand reproduces the base exactly. The four Status pickers are always shown
+  and hold the colors in use. The first status change overrides all four, and
+  Reset (shown only then) returns to following the brand.
 - Seeds and role tokens stay unlayered, like `tokens.css`; component lines go
   in `@layer anta.theme`.
 - **The preview** is `/theme-preview/` (`ThemeScreens.tsx`) in an iframe, driven
