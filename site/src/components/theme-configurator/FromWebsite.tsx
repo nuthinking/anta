@@ -44,6 +44,33 @@ export function applySuggestions(state: ThemeState, s: Suggestions, brand: strin
   return next
 }
 
+/**
+ * Whether the text is a web address the reader accepts: http or https, a
+ * scheme-less address counts as https, and the host needs a dot (`example.com`).
+ */
+export function isWebAddress(text: string): boolean {
+  const raw = text.trim()
+  if (!raw || /\s/.test(raw)) return false
+  let url: URL
+  try {
+    url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`)
+  } catch {
+    return false
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
+  return /^[^.]+(\.[^.]+)*\.[a-z0-9-]{2,}$/i.test(url.hostname)
+}
+
+/** A plain pencil (Lucide's `pencil`); Anta's `edit` icon has a square around it. */
+function Pencil() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+      <path d="m15 5 4 4" />
+    </svg>
+  )
+}
+
 function Swatch({ hex }: { hex: string }) {
   return <span className={styles.swatchSmall} style={{ background: hex }} />
 }
@@ -59,6 +86,10 @@ export default function FromWebsite({ open, onOpenChange, onApply }: {
   const [result, setResult] = useState<Result | null>(null)
   const [brand, setBrand] = useState<string | null>(null)
   const [picked, setPicked] = useState<Set<Optional>>(new Set())
+  // The address is flagged only once the user leaves the field or presses Enter.
+  const [checked, setChecked] = useState(false)
+  const valid = isWebAddress(url)
+  const invalid = checked && !valid && url.trim() !== ''
 
   // Every opening starts empty. Resetting on open, not on close, keeps the
   // previous content visible while the dialog animates out.
@@ -68,6 +99,7 @@ export default function FromWebsite({ open, onOpenChange, onApply }: {
     if (!open) return
     session.current++
     setUrl('')
+    setChecked(false)
     setLoading(false)
     setError(null)
     setResult(null)
@@ -76,7 +108,8 @@ export default function FromWebsite({ open, onOpenChange, onApply }: {
   }, [open])
 
   const read = async () => {
-    if (!url.trim() || loading) return
+    setChecked(true)
+    if (!valid || loading) return
     const mine = session.current
     setLoading(true)
     setError(null)
@@ -98,6 +131,22 @@ export default function FromWebsite({ open, onOpenChange, onApply }: {
       if (mine === session.current) setLoading(false)
     }
   }
+
+  // "Change" returns to the address step with the address selected, ready to replace.
+  const row = useRef<HTMLDivElement>(null)
+  const [reselect, setReselect] = useState(false)
+  const change = () => {
+    setResult(null)
+    setChecked(false)
+    setReselect(true)
+  }
+  useEffect(() => {
+    if (!reselect) return
+    setReselect(false)
+    const field = row.current?.querySelector('a-input')?.shadowRoot?.querySelector('input')
+    field?.focus()
+    field?.select()
+  }, [reselect])
 
   const toggle = (key: Optional, on: boolean) => setPicked((p) => {
     const next = new Set(p)
@@ -125,25 +174,39 @@ export default function FromWebsite({ open, onOpenChange, onApply }: {
 
   return (
     <Dialog
-      className={styles.websiteDialog}
+      className={`${styles.websiteDialog} ${result ? styles.websiteDialogWide : ''}`}
       open={open}
       onStateChange={(_e: unknown, d: { next: boolean }) => onOpenChange(d.next)}
-      header="Theme from a website"
+      header="Import theme from website"
       footer={
         <div className={styles.dialogFooter}>
           <span />
           <Button priority="quaternary" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button tone="brand" priority="primary" disabled={!s} onClick={apply}>Apply</Button>
+          {/* One main action per step: analyze the address first, then apply what was found. */}
+          {s
+            ? <Button tone="brand" priority="primary" onClick={apply}>Apply</Button>
+            : <Button tone="brand" priority="primary" loading={loading} disabled={!valid} onClick={read}>Analyze</Button>}
         </div>
       }
     >
       <div className={styles.fromWebsite}>
-        <div className={styles.fromWebsiteRow}>
-          <Input size="medium" aria-label="Website address" placeholder="example.com" value={url} disabled={loading}
-            onInput={(e: any) => setUrl(e.target.value)}
-            onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter') read() }} />
-          <Button priority="secondary" loading={loading} disabled={!url.trim()} onClick={read}>Read</Button>
-        </div>
+        <Text priority="secondary" className={styles.dialogIntro}>
+          {s && result ? (
+            <>
+              Choose what to apply from {result.url}{' '}
+              <Button className={styles.inlineAction} aria-label="Edit address" priority="quaternary" size="small" paddingless onClick={change}><Pencil /></Button>
+            </>
+          ) : 'Enter a website’s address to get suggestions from its brand color, font, text size, and corners.'}
+        </Text>
+        {!(s && result) && (
+          <div ref={row} className={styles.fromWebsiteRow}>
+            <Input size="medium" aria-label="Website address" placeholder="example.com" value={url} disabled={loading}
+              status={invalid ? 'critical' : undefined} hint={invalid ? 'Enter a web address, such as example.com.' : undefined}
+              onInput={(e: any) => { setUrl(e.target.value); setChecked(false) }}
+              onBlur={() => setChecked(true)}
+              onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter') read() }} />
+          </div>
+        )}
         {error && <Banner tone="critical" message={error} />}
         {result && s && (
           <div className={styles.fromWebsiteResult}>

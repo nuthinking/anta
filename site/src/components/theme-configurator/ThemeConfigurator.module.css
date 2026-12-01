@@ -231,12 +231,19 @@
 }
 .fromWebsiteRow {
   display: flex;
-  align-items: center;
+  align-items: start;
   gap: 8px;
 }
 .fromWebsiteRow > a-input {
   flex: 1;
   min-width: 0;
+}
+.dialogIntro {
+  overflow-wrap: anywhere;
+}
+/* An icon button inside a sentence: sits on the text line. */
+.inlineAction {
+  vertical-align: middle;
 }
 .fromWebsiteShot {
   display: block;
@@ -244,7 +251,11 @@
   border: 1px solid var(--border-5);
   border-radius: 6px;
 }
+/* Narrow while it only asks for the address; wide once there are results. */
 .websiteDialog {
+  --dialog-width: min(480px, 90vw);
+}
+.websiteDialogWide {
   --dialog-width: min(880px, 90vw);
 }
 /* Screenshot on the left, suggestions on the right; stacked when narrow. */
