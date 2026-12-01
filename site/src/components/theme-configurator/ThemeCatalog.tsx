@@ -5,7 +5,7 @@
  * Dialog, Tooltip, Toaster) are left out: they open over the page.
  */
 import {
-  Avatar, Banner, Breadcrumbs, Button, Card, Checkbox, Expander, Icon, Input, InputDate, InputNumber, InputTime, Loader, Progress,
+  Banner, Button, Card, Checkbox, Expander, Icon, Input, InputDate, InputNumber, InputTime, Loader, Progress,
   RadioGroup, Select, Slider, Steps, Switch, Tabs, Tag, Text, Title,
 } from '@antadesign/anta'
 import styles from './ThemeScreens.module.css'
@@ -131,14 +131,12 @@ export default function Catalog() {
         </div>
       </Group>
 
-      <Group title="Text and navigation">
+      <Group title="Text">
         <Row><Title level={2}>Title two</Title><Title level={3}>Title three</Title><Title level={4}>Title four</Title></Row>
         <Row>
           <Text>Primary text</Text><Text priority="secondary">Secondary</Text><Text priority="tertiary">Tertiary</Text>
           {(['brand', ...STATUS] as const).map((tone) => <Text key={tone} tone={tone}>{cap(tone)}</Text>)}
         </Row>
-        <Row><Breadcrumbs aria-label="Example location" items={[{ label: 'Projects', href: '#' }, { label: 'Checkout service', href: '#' }, { label: 'Run #1842', current: true }] as any} /></Row>
-        <Row><Avatar name="Alex Morgan" seed="Alex Morgan" /><Avatar name="Sam Lee" seed="Sam Lee" round /><Avatar name="Jo Kim" seed="Jo Kim" badge="success" round /></Row>
       </Group>
     </div>
   )
