@@ -1,0 +1,8 @@
+---
+import Preview from './Preview.astro'
+import { FillLabelSwitchPreview } from './FillLabelSwitchPreview.tsx'
+---
+
+<Preview minHeight={160}>
+  <FillLabelSwitchPreview client:only="preact" />
+</Preview>

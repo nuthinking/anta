@@ -217,7 +217,7 @@ WCAG 2 AA. Lower the switch point for more dark labels.
 
 ```css
 :root {
-  --anta-fill-label-switch: 0.64; /* white labels on fills up to 0.64 */
+  --anta-fill-label-switch: 0.64; /* fills darker than 0.64 get white labels */
 }
 ```
 

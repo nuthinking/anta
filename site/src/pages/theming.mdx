@@ -6,6 +6,7 @@ hideToc: true
 
 import ThemeConfigurator from '../components/theme-configurator/ThemeConfigurator.tsx'
 import Disclosure from '../components/Disclosure.astro'
+import FillLabelSwitchDemo from '../components/FillLabelSwitchDemo.astro'
 
 # Theming
 
@@ -222,11 +223,17 @@ gets a dark label, because white on it is 3.3:1. To keep white labels on it,
 raise the switch point above the fill's lightness. Those labels no longer meet
 WCAG 2 AA. Lower the switch point for more dark labels.
 
+<div data-fill-label-switch>
+
+<FillLabelSwitchDemo />
+
 ```css
 :root {
-  --anta-fill-label-switch: 0.64; /* white labels on fills up to 0.64 */
+  --anta-fill-label-switch: 0.64; /* fills darker than 0.64 get white labels */
 }
 ```
+
+</div>
 
 For more control, customize the `--text-*`, `--bg-*`, and `--border-*` tokens
 separately for light and dark modes.
