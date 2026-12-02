@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import chroma from 'chroma-js'
-import { Menu, Tabs, TabPanel, Input, InputNumber, Slider, Tooltip } from '@antadesign/anta'
+import { Menu, Tabs, Input, InputNumber, Slider, Tooltip } from '@antadesign/anta'
 import styles from './ColorPicker.module.css'
 
 /**
- * Color picker built from Anta components. A swatch field opens a Menu holding
- * the picker: color models (HEX / RGB / HSL / OKLCH) as Anta Tabs. `defaultMode`
- * chooses the tab shown first. Every tab has a two-dimensional pad, a hue
- * Slider, and its fields as Anta Inputs. HEX and RGB share a saturation and
- * brightness pad; HSL has saturation and lightness. The OKLCH pad has chroma and
+ * Color picker built from Anta components. The trigger is the hex field: typing
+ * there and pressing Enter or leaving the field sets the color. Focusing the
+ * field opens a Menu with a two-dimensional pad, a hue Slider, and the
+ * channels of one color model (RGB / HSL / OKLCH) chosen with Tabs. The
+ * model last chosen is kept in localStorage and shared by every picker; until
+ * then `defaultMode` applies. RGB has a saturation and brightness pad; HSL has
+ * saturation and lightness. The OKLCH pad has chroma and
  * lightness for the current hue. Its chroma axis ends at the most sRGB can show
  * at that hue, the colors sRGB cannot show are left blank, and a pick stops at
  * their edge. `alpha` adds an opacity Slider and reports eight-digit hex for a
@@ -111,14 +113,24 @@ function Chan({
   )
 }
 
-export type ColorPickerMode = 'hex' | 'rgb' | 'hsl' | 'oklch'
+export type ColorPickerMode = 'rgb' | 'hsl' | 'oklch'
 
 const MODELS: { value: ColorPickerMode; label: string }[] = [
-  { value: 'hex', label: 'HEX' },
   { value: 'rgb', label: 'RGB' },
   { value: 'hsl', label: 'HSL' },
   { value: 'oklch', label: 'OKLCH' },
 ]
+
+const MODEL_KEY = 'anta-color-model'
+/** The stored model, or `fallback` when none is stored or storage is blocked. */
+function storedModel(fallback: ColorPickerMode): ColorPickerMode {
+  try {
+    const v = localStorage.getItem(MODEL_KEY)
+    return MODELS.some((m) => m.value === v) ? (v as ColorPickerMode) : fallback
+  } catch {
+    return fallback
+  }
+}
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x))
 
@@ -221,7 +233,7 @@ export default function ColorPicker({
   value = '#5f4bc3',
   onChange,
   label = 'Color',
-  defaultMode = 'hex',
+  defaultMode = 'rgb',
   alpha = false,
   size = 'small',
   layout = 'inline',
@@ -232,9 +244,9 @@ export default function ColorPicker({
   /** Receives six-digit hex, or eight-digit hex for a translucent color. */
   onChange?: (hex: string) => void
   label?: string
-  /** The color model tab shown first. */
+  /** The color model shown until one is chosen. */
   defaultMode?: ColorPickerMode
-  /** Adds an opacity slider to the HEX tab. */
+  /** Adds an opacity slider. */
   alpha?: boolean
   /** Size of the trigger field. The popover keeps its own sizes. */
   size?: 'small' | 'medium' | 'large'
@@ -262,8 +274,15 @@ export default function ColorPicker({
     }
   })
   const [hsl, setHslState] = useState<Triple>(() => oklchToHsl([l, c, h], [0, 0, 0]))
-  /** RGB, OKLCH, and the hex field edit through OKLCH. */
-  const setOklch = (next: Triple) => {
+  /** The chroma last asked for. A hue or lightness with less room lowers the
+   *  chroma, and this restores it when the room comes back. */
+  const wantC = useRef(c)
+  /** The wanted chroma, lowered to what sRGB can show at `L` and `H`. */
+  const fitC = (L: number, H: number) => Math.min(wantC.current, maxChroma(L, H))
+  /** RGB, OKLCH, and the hex field edit through OKLCH. `fitted` marks a chroma
+   *  lowered by `fitC`, which leaves the wanted chroma as it was. */
+  const setOklch = (next: Triple, fitted = false) => {
+    if (!fitted) wantC.current = next[1]
     setLch(next)
     setHsv((prev) => oklchToHsv(next, prev))
     setHslState((prev) => oklchToHsl(next, prev))
@@ -273,16 +292,20 @@ export default function ColorPicker({
   const pickHsv = (next: Triple) => {
     const lch = safeOklch(chroma.hsv(next[0], next[1], next[2]).oklch(), h)
     setHsv(next)
+    wantC.current = lch[1]
     setLch(lch)
     setHslState((prev) => oklchToHsl(lch, [next[0], prev[1], prev[2]]))
   }
   const pickHsl = (next: Triple) => {
     const lch = safeOklch(chroma.hsl(next[0], next[1], next[2]).oklch(), h)
     setHslState(next)
+    wantC.current = lch[1]
     setLch(lch)
     setHsv((prev) => oklchToHsv(lch, [next[0], prev[1], prev[2]]))
   }
   const [hexDraft, setHexDraft] = useState(value)
+  const [model, setModel] = useState<ColorPickerMode>(defaultMode)
+  const [open, setOpen] = useState(false)
 
   const opaque = chroma.oklch(l, c, h).hex()
   const hex = chroma.oklch(l, c, h).alpha(a).hex()
@@ -290,13 +313,15 @@ export default function ColorPicker({
   const cLimit = maxChroma(l, h)
 
   const mounted = useRef(false)
+  /** True while the hex field holds an edit that blur or Enter has not yet committed. */
+  const editing = useRef(false)
   useEffect(() => {
     // Skip the mount pass: `hex` is the oklch round-trip of the incoming `value`,
     // so propagating it would overwrite the parent's exact seed literal with its
     // round-tripped form. Only a real edit (a later `hex` change) should call up.
     if (mounted.current) onChange?.(hex)
     else mounted.current = true
-    setHexDraft(hex)
+    if (!editing.current) setHexDraft(hex)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hex])
 
@@ -335,10 +360,8 @@ export default function ColorPicker({
       }
     }
     ctx.putImageData(img, 0, 0)
-  }, [padHue, cTop])
-  /** The chroma last asked for. A hue or lightness with less room lowers the
-   *  chroma, and this restores it when the room comes back. */
-  const wantC = useRef(c)
+    // The canvas mounts only while OKLCH is the model.
+  }, [padHue, cTop, model])
 
   const rgb = chroma.oklch(l, c, h).rgb()
   const setRgb = (i: number, v: number) => {
@@ -405,10 +428,10 @@ export default function ColorPicker({
     />
   ) : null
 
-  /** The hex field. The draft tracks every keystroke so the field shows what is
-   *  typed, but the color commits only on `change` (blur or Enter). Committing on
-   *  each keystroke let a valid intermediate such as `#5f4` round-trip through
-   *  `hex` and rewrite the field mid-edit. */
+  /** The hex field. Each valid keystroke sets the color, but the field keeps the
+   *  typed text until blur or Enter, so a valid intermediate such as `#5f4` does
+   *  not round-trip through `hex` and rewrite the field mid-edit. Then the field
+   *  shows the color's hex, or the last valid one after an invalid entry. */
   const hexField = (extra?: any) => (
     <Input
       size="small"
@@ -416,12 +439,51 @@ export default function ColorPicker({
       {...extra}
       value={hexDraft}
       onValueChange={(e: any, at: any) => {
-        setHexDraft(at.value)
-        if (e.type === 'change' && chroma.valid(at.value)) {
+        if (chroma.valid(at.value)) {
           setOklch(safeOklch(chroma(at.value).oklch(), h))
           if (alpha) setA(chroma(at.value).alpha())
         }
+        // The keystroke before a commit already applied a valid color, so `hex` is current.
+        editing.current = e.type !== 'change'
+        setHexDraft(editing.current ? at.value : hex)
       }}
+    />
+  )
+
+  const openPicker = () => {
+    setModel(storedModel)
+    setOpen(true)
+  }
+  /** Focusing or clicking the field opens the picker. A click in the open field
+   *  places the caret, so it does not close the picker. */
+  const onMenu = (e: CustomEvent, { next }: { next: boolean }) => {
+    if (next) return openPicker()
+    if ((e.detail as any)?.originEvent?.type === 'click') return
+    setOpen(false)
+  }
+  /** Escape returns focus to the field from inside the picker; that focus must
+   *  not reopen it. */
+  const onFieldFocus = (e: FocusEvent) => {
+    const from = e.relatedTarget as Element | null
+    if (from?.closest?.('a-menu')?.previousElementSibling !== e.currentTarget) openPicker()
+  }
+  const pickModel = (next: ColorPickerMode | null) => {
+    if (!next) return
+    setModel(next)
+    try {
+      localStorage.setItem(MODEL_KEY, next)
+    } catch {
+      // Storage is blocked; the choice lasts until the page closes.
+    }
+  }
+  const modelTabs = (
+    <Tabs
+      label="Color model"
+      size="small"
+      fill
+      value={model}
+      options={MODELS}
+      onStateChange={(_e: any, d: any) => pickModel(d.next)}
     />
   )
 
@@ -453,118 +515,102 @@ export default function ColorPicker({
         .acp-trigger::part(label) { margin: 0; }
         .acp-trigger::part(label), .acp-trigger::part(input) { font-family: var(--monospace); letter-spacing: 0; }
         .acp-trigger-stacked { width: 100%; }
+        .acp-trigger-stacked::part(input) { font-family: var(--monospace); letter-spacing: 0; }
       `}</style>
-      <Input
-        className={layout === 'inline' ? 'acp-trigger' : 'acp-trigger-stacked'}
-        size={size}
-        label={layout === 'bare' ? undefined : label}
-        aria-label={layout === 'bare' ? label : undefined}
-        value={hex}
-        readOnly
-        style={{ cursor: 'pointer' }}
-        leading={
+      {hexField({
+        className: layout === 'inline' ? 'acp-trigger' : 'acp-trigger-stacked',
+        size,
+        label: layout === 'bare' ? undefined : label,
+        'aria-label': layout === 'bare' ? label : undefined,
+        onFocus: onFieldFocus,
+        leading: (
           // The swatch sits 4px inside the field on every side: the leading
           // slot starts 7px in, so a -3px margin pulls it to 4px.
           <span className={styles.swatch} style={vars({ width: SWATCH[size], height: SWATCH[size], marginInlineStart: '-3px', borderRadius: '3px', '--acp-color': hex })} />
-        }
-      />
+        ),
+      })}
       {/* Anchor the picker to the field's box. */}
-      <Menu placement="bottom-start" autoWidth>
-        <div style={{ padding: 12, width: 300, display: 'grid', gap: 12, fontFamily: 'var(--sans-serif)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span className={styles.swatch} style={vars({ width: '34px', height: '34px', borderRadius: '8px', '--acp-color': hex })} />
-            <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-              <code style={{ fontSize: 13, color: 'var(--text-1)' }}>{hex}</code>
-              <code style={{ fontSize: 11, color: 'var(--text-4)' }}>
-                oklch({fx(l, 3)} {fx(c, 3)} {fx(h, 1)})
-              </code>
-            </div>
-          </div>
-
-          <Tabs options={MODELS} defaultValue={defaultMode} size="small">
-            <TabPanel value="hex">
-              <div className={styles.pane}>
-                {svPad}
-                {svHue}
-                {opacity}
-                <div>{hexField({ label: 'Hex' })}</div>
+      <Menu placement="bottom-start" autoWidth open={open} onStateChange={onMenu}>
+        <div style={{ padding: 12, width: 300, display: 'grid', gap: 10, fontFamily: 'var(--sans-serif)' }}>
+          {modelTabs}
+          {model === 'rgb' ? (
+            <>
+              {svPad}
+              {svHue}
+              {opacity}
+              <div className={styles.fields}>
+                {field('R', rgb[0], 0, 255, 1, (v) => setRgb(0, v))}
+                {field('G', rgb[1], 0, 255, 1, (v) => setRgb(1, v))}
+                {field('B', rgb[2], 0, 255, 1, (v) => setRgb(2, v))}
               </div>
-            </TabPanel>
-            <TabPanel value="rgb">
-              <div className={styles.pane}>
-                {svPad}
-                {svHue}
-                {opacity}
-                <div className={styles.fields}>
-                  {field('R', rgb[0], 0, 255, 1, (v) => setRgb(0, v))}
-                  {field('G', rgb[1], 0, 255, 1, (v) => setRgb(1, v))}
-                  {field('B', rgb[2], 0, 255, 1, (v) => setRgb(2, v))}
-                </div>
+            </>
+          ) : model === 'hsl' ? (
+            <>
+              <Pad
+                className={styles.sl}
+                style={vars({ '--acp-hue': `hsl(${hsl[0]} 100% 50%)`, '--acp-grey': 'hsl(0 0% 50%)' })}
+                x={hsl[1]}
+                y={hsl[2]}
+                color={opaque}
+                label="Saturation and lightness"
+                valueText={`Saturation ${pct(hsl[1])}, lightness ${pct(hsl[2])}`}
+                onPick={(x, y) => pickHsl([hsl[0], x, y])}
+              />
+              {hueStrip(hsl[0], `hsl(${hsl[0]} 100% 50%)`, (v) => pickHsl([v, hsl[1], hsl[2]]))}
+              {opacity}
+              <div className={styles.fields}>
+                {field('H', hsl[0], 0, 360, 1, (v) => setHsl(0, v))}
+                {field('S %', hsl[1] * 100, 0, 100, 1, (v) => setHsl(1, v))}
+                {field('L %', hsl[2] * 100, 0, 100, 1, (v) => setHsl(2, v))}
               </div>
-            </TabPanel>
-            <TabPanel value="hsl">
-              <div className={styles.pane}>
-                <Pad
-                  className={styles.sl}
-                  style={vars({ '--acp-hue': `hsl(${hsl[0]} 100% 50%)`, '--acp-grey': 'hsl(0 0% 50%)' })}
-                  x={hsl[1]}
-                  y={hsl[2]}
-                  color={opaque}
-                  label="Saturation and lightness"
-                  valueText={`Saturation ${pct(hsl[1])}, lightness ${pct(hsl[2])}`}
-                  onPick={(x, y) => pickHsl([hsl[0], x, y])}
-                />
-                {hueStrip(hsl[0], `hsl(${hsl[0]} 100% 50%)`, (v) => pickHsl([v, hsl[1], hsl[2]]))}
-                {opacity}
-                <div className={styles.fields}>
-                  {field('H', hsl[0], 0, 360, 1, (v) => setHsl(0, v))}
-                  {field('S %', hsl[1] * 100, 0, 100, 1, (v) => setHsl(1, v))}
-                  {field('L %', hsl[2] * 100, 0, 100, 1, (v) => setHsl(2, v))}
-                </div>
+            </>
+          ) : (
+            <>
+              <Pad
+                className={styles.gamut}
+                x={l}
+                y={Math.min(1, c / cTop)}
+                color={opaque}
+                label="Lightness and chroma"
+                valueText={`Lightness ${fx(l, 3)}, chroma ${fx(c, 3)}`}
+                onPick={(x, y) => {
+                  wantC.current = y * cTop
+                  setOklch([x, fitC(x, h), h], true)
+                }}
+              >
+                <canvas ref={canvasRef} className={styles.padCanvas} />
+              </Pad>
+              {/* A new hue keeps the chroma where it fits and lowers it where
+                  it does not, so the color stays in gamut. */}
+              {hueStrip(
+                h,
+                `oklch(0.7 0.15 ${fx(h, 1)})`,
+                (v) => setOklch([l, outOfGamut ? c : fitC(l, v), v], true),
+                'linear-gradient(to right in oklch longer hue, oklch(0.7 0.15 0), oklch(0.7 0.15 360))',
+              )}
+              {opacity}
+              <div className={styles.fields}>
+                {/* L and C show 4 decimals of the exact color. A scrub moves L by
+                    0.01 and C by 0.005 for each step. Like the pad, the fields
+                    keep the color in sRGB: C stops at the limit for this L and H,
+                    rounded as C is shown so the shown value never passes it, and
+                    a new L or H lowers C where it does not fit. */}
+                {field('L', l, 4, 1, 0.01, (v) => setOklch([clamp01(v), fitC(clamp01(v), h), h], true))}
+                {field('C', c, 4, Number(fx(cLimit, 4)), 0.005, (v) => {
+                  wantC.current = Math.max(0, Math.min(CMAX, v))
+                  setOklch([l, fitC(l, h), h], true)
+                }, `in-gamut chroma limit at this L / hue: ${fx(cLimit, 3)}`)}
+                {field('H', h, 1, 360, 1, (v) => {
+                  const H = ((v % 360) + 360) % 360
+                  setOklch([l, fitC(l, H), H], true)
+                })}
               </div>
-            </TabPanel>
-            <TabPanel value="oklch">
-              <div className={styles.pane}>
-                <Pad
-                  className={styles.gamut}
-                  x={l}
-                  y={Math.min(1, c / cTop)}
-                  color={opaque}
-                  label="Lightness and chroma"
-                  valueText={`Lightness ${fx(l, 3)}, chroma ${fx(c, 3)}`}
-                  onPick={(x, y) => {
-                    wantC.current = y * cTop
-                    setOklch([x, Math.min(y * cTop, maxChroma(x, h)), h])
-                  }}
-                >
-                  <canvas ref={canvasRef} className={styles.padCanvas} />
-                </Pad>
-                {/* A new hue keeps the chroma where it fits and lowers it where
-                    it does not, so the color stays in gamut. */}
-                {hueStrip(
-                  h,
-                  `oklch(0.7 0.15 ${fx(h, 1)})`,
-                  (v) => setOklch([l, outOfGamut ? c : Math.min(wantC.current, maxChroma(l, v)), v]),
-                  'linear-gradient(to right in oklch longer hue, oklch(0.7 0.15 0), oklch(0.7 0.15 360))',
-                )}
-                {opacity}
-                <div className={styles.fields}>
-                  {/* L and C show 4 decimals of the exact color. A scrub moves L by
-                      0.01 and C by 0.005 for each step. */}
-                  {field('L', l, 4, 1, 0.01, (v) => setOklch([clamp01(v), c, h]))}
-                  {field('C', c, 4, CMAX, 0.005, (v) => {
-                    wantC.current = Math.max(0, Math.min(CMAX, v))
-                    setOklch([l, wantC.current, h])
-                  }, `in-gamut chroma limit at this L / hue: ${fx(cLimit, 3)}`)}
-                  {field('H', h, 1, 360, 1, (v) => setOklch([l, c, ((v % 360) + 360) % 360]))}
-                </div>
-              </div>
-            </TabPanel>
-          </Tabs>
+            </>
+          )}
 
           {outOfGamut ? (
             <div style={{ fontSize: 11, color: 'var(--text-2-warning)' }}>
-              Outside sRGB — clips to <code>{hex}</code> when rendered.
+              Outside sRGB. The field shows the color it clips to.
             </div>
           ) : null}
         </div>
