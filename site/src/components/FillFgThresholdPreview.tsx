@@ -5,7 +5,7 @@ import ColorPicker from './ColorPicker'
 import styles from './FillFgThresholdPreview.module.css'
 import { useElements } from './useElements'
 
-const INITIAL_SWITCH = 0.64
+const INITIAL_THRESHOLD = 0.64
 const format = (value: number) => String(Math.round(value * 1000) / 1000)
 
 /** Replaces `from` with `to` in a code block's text and in its copy button.
@@ -34,9 +34,9 @@ const SAMPLES = Array.from({ length: 9 }, (_, i) => (i + 1) / 10)
 export function FillFgThresholdPreview() {
   useElements()
   const root = useRef<HTMLDivElement>(null)
-  const shown = useRef(format(INITIAL_SWITCH))
+  const shown = useRef(format(INITIAL_THRESHOLD))
   const [color, setColor] = useState('#099da2')
-  const [value, setValue] = useState(INITIAL_SWITCH)
+  const [value, setValue] = useState(INITIAL_THRESHOLD)
   const [field, setField] = useState<{ radius: string, border: string, label: string }>()
   const [dark, setDark] = useState(false)
   const [l, c, h] = chroma(color).oklch()
