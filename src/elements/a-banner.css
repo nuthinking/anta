@@ -57,6 +57,15 @@
     padding-inline: 48px;
   }
 
+  /* Without a close control there is nothing to reserve, so the end inset
+     matches the start. */
+  a-banner:not(:has(> a-banner-close:not([hidden]))) {
+    padding-inline-end: 16px;
+  }
+  a-banner[align="center"]:not(:has(> a-banner-close:not([hidden]))) {
+    padding-inline: 16px;
+  }
+
   /* `round` — rounded corners for a standalone, floating banner (still borderless
      by default; add `border-width` for an outline). Bare `round` clamps to a stadium
      (half the height); a length value (`round="12px"`, or the wrapper's `round={12}`

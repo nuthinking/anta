@@ -20,6 +20,7 @@ changes are not listed.
 
 ### Fixed
 
+- [Banner](/banner/#dismiss) without a Dismiss control no longer reserves 48px for it at the end. Its end inset matches the 16px start, and a centered Banner uses 16px on both sides.
 - [Switch](/switch/#label-and-hint) takes up only the track width when rendered without a label or hint.
 - [Select](/select/) and other button-backed Inputs show the Antithesis focus ring only for keyboard focus.
 - [Slider](/slider/) keeps committed drag values within the current bounds when they change mid-drag.

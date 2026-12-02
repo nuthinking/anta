@@ -341,6 +341,21 @@ for (const engine of engines) {
       })
     })
   }
+  test.fast(`${engine.name()}: the end inset reserves room only for a shown close control`, async t => {
+    const page = await pageFor(t, engine)
+    await register(page)
+    const inline = () => page.locator('#mount > a-banner').evaluate(n => [getComputedStyle(n).paddingInlineStart, getComputedStyle(n).paddingInlineEnd])
+    const message = '<a-banner-message>Notice</a-banner-message>'
+    const hiddenClose = close.replace('<a-banner-close>', '<a-banner-close hidden>')
+    for (const [attrs, withClose, without] of [[{}, ['16px', '48px'], ['16px', '16px']], [{align: 'center'}, ['48px', '48px'], ['16px', '16px']]]) {
+      await mount(page, message + close, attrs)
+      assert.deepEqual(await inline(), withClose)
+      await mount(page, message, attrs)
+      assert.deepEqual(await inline(), without)
+      await mount(page, message + hiddenClose, attrs)
+      assert.deepEqual(await inline(), without)
+    }
+  })
   test.fast(`${engine.name()}: CSS hides empty actions after additions, removals, and replacement`, async t => {
     const page = await pageFor(t, engine)
     await mount(page, '<a-banner-message>Notice</a-banner-message><a-banner-actions></a-banner-actions>')
