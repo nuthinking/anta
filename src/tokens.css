@@ -102,7 +102,7 @@
      differs between hues at the same lightness: about 4% of fills fall below
      4.5:1, the lowest at 3.8:1. Choosing the label by the fill's relative
      luminance would reach AA on any seed. */
-  --anta-fill-label-switch: 0.566;
+  --anta-fill-fg-threshold: 0.566;
 
   /* Backgrounds — light. Numeric elevation scale: 1 = deepest / recessed,
      5 = most raised. No --bg-1-{tone}; bg-1 is neutral-only. */

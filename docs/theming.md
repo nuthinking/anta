@@ -204,20 +204,20 @@ Neutral text, backgrounds, borders, and components take the neutral seed's hue
 and chroma up to a low cap, so a grey `--anta-seed-neutral` gives a grey
 interface.
 
-The label changes at an OKLCH lightness of 0.566, set by
-`--anta-fill-label-switch`. At this value, labels on the default fills meet the
-WCAG 2 AA ratio of 4.5:1. A custom seed with a lightness near the switch point
-can fall slightly below it. When you need AA, check the label contrast of your
-seed, or set the label color with `--button-fg-primary-rest`.
+The foreground changes at an OKLCH lightness of 0.566, set by
+`--anta-fill-fg-threshold`. At this value, labels and marks on the default fills
+meet the WCAG 2 AA ratio of 4.5:1. A custom seed with a lightness near the
+threshold can fall slightly below 4.5:1. When you need AA, check the label and
+mark contrast for your seed, and adjust the seed's lightness or the threshold.
 
 A bright mid-tone brand color, such as the teal `#099da2` at lightness 0.633,
 gets a dark label, because white on it is 3.3:1. To keep white labels on it,
-raise the switch point above the fill's lightness. Those labels no longer meet
-WCAG 2 AA. Lower the switch point for more dark labels.
+raise the threshold above the fill's lightness. Those labels no longer meet
+WCAG 2 AA. Lower the threshold for more dark labels.
 
 ```css
 :root {
-  --anta-fill-label-switch: 0.64; /* fills darker than 0.64 get white labels */
+  --anta-fill-fg-threshold: 0.64; /* fills darker than 0.64 get a white foreground */
 }
 ```
 
