@@ -212,7 +212,7 @@
     --radio-bg-selected: light-dark(oklch(from var(--radio-tone-source) min(l, 0.85) c h), oklch(from var(--radio-tone-source) max(l, 0.38) c h));
     --radio-bg-selected-hover: light-dark(oklch(from var(--radio-bg-selected) calc(l - 0.05) c h), oklch(from var(--radio-bg-selected) calc(l + 0.04) c h));
     --radio-bg-selected-active: light-dark(oklch(from var(--radio-bg-selected) calc(l - 0.1) c h), oklch(from var(--radio-bg-selected) calc(l + 0.08) c h));
-    --radio-dot: oklch(from var(--radio-bg-selected) calc(0.1 + 0.87 * clamp(0, (var(--anta-fill-label-switch) - l) * 1000, 1)) 0 h);
+    --radio-dot: oklch(from var(--radio-bg-selected) calc(0.1 + 0.87 * clamp(0, (var(--anta-fill-fg-threshold) - l) * 1000, 1)) 0 h);
   }
   /* Named normal tones → seed. */
   a-radio[tone="brand"], a-radio-group[tone="brand"] a-radio:not([tone]) {
@@ -363,7 +363,7 @@
     --radio-bg-selected: light-dark(oklch(from var(--radio-tone-source) min(l, 0.85) c h), oklch(from var(--radio-tone-source) max(l, 0.38) c h));
     --radio-bg-selected-hover: light-dark(oklch(from var(--radio-bg-selected) calc(l - 0.05) c h), oklch(from var(--radio-bg-selected) calc(l + 0.04) c h));
     --radio-bg-selected-active: light-dark(oklch(from var(--radio-bg-selected) calc(l - 0.1) c h), oklch(from var(--radio-bg-selected) calc(l + 0.08) c h));
-    --radio-dot: oklch(from var(--radio-bg-selected) calc(0.1 + 0.87 * clamp(0, (var(--anta-fill-label-switch) - l) * 1000, 1)) 0 h);
+    --radio-dot: oklch(from var(--radio-bg-selected) calc(0.1 + 0.87 * clamp(0, (var(--anta-fill-fg-threshold) - l) * 1000, 1)) 0 h);
   }
   input[data-anta][type="radio"][tone="brand"] {
     --radio-tone-source: var(--anta-seed-brand);

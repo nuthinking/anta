@@ -4,7 +4,7 @@
 
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  align-items: center;
+  align-items: start;
   gap: 24px 48px;
   width: 100%;
 }
@@ -46,7 +46,7 @@
   overflow: hidden;
 }
 
-/* Two copies of the samples, each clipped to its side of the switch point,
+/* Two copies of the samples, each clipped to its side of the threshold,
    so a sample under the line is split between white and dark. */
 .white,
 .dark {
@@ -56,12 +56,12 @@
 
 .white {
   color: white;
-  clip-path: inset(0 calc(100% - var(--anta-fill-label-switch) * 100%) 0 0);
+  clip-path: inset(0 calc(100% - var(--anta-fill-fg-threshold) * 100%) 0 0);
 }
 
 .dark {
   color: oklch(0.1 0 0);
-  clip-path: inset(0 0 0 calc(var(--anta-fill-label-switch) * 100%));
+  clip-path: inset(0 0 0 calc(var(--anta-fill-fg-threshold) * 100%));
 }
 
 .white > span,
@@ -75,7 +75,7 @@
 }
 
 /* The slider covers the ramp: its track is hidden and its thumb shows the
-   ramp color at the switch point. */
+   ramp color at the threshold. */
 .slider {
   --anta-slider-control-size: var(--ramp-height);
   --anta-slider-thumb-size: 16px;
@@ -131,16 +131,71 @@
   white-space: nowrap;
 }
 
-.result {
+/* Shown when Anta limits the fill's lightness. It keeps its line when empty
+   so the demo does not change height. */
+.note {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 1lh;
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--font-size-hint-small);
+  line-height: var(--line-height-hint-small);
 }
 
-/* The themes fix primary fills and labels, so restate Anta's fill and label
-   rules from a-button.css. */
+/* The heading lines up with Fill; the components sit centered in the space
+   below it. */
+.result {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-self: stretch;
+  gap: 12px;
+}
+
+.components {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 16px 32px;
+}
+
+/* Matches the Fill input's label; script copies its themed color. */
+.columnLabel {
+  color: var(--text-3);
+  font-size: var(--font-size-small);
+  font-weight: 500;
+  line-height: var(--line-height-small);
+}
+
+/* The themes fix these fills and marks, so restate Anta's rules from
+   a-button.css, a-checkbox.css, a-radio.css, and a-switch.css. */
 .button {
   --button-bg-primary-rest: light-dark(oklch(from var(--_src) min(l, 0.85) c h), oklch(from var(--_src) max(l, 0.38) c h));
   --button-bg-primary-hover: light-dark(oklch(from var(--button-bg-primary-rest) calc(l - 0.05) c h), oklch(from var(--button-bg-primary-rest) calc(l + 0.04) c h));
   --button-bg-primary-active: light-dark(oklch(from var(--button-bg-primary-rest) calc(l - 0.1) c h), oklch(from var(--button-bg-primary-rest) calc(l + 0.08) c h));
-  --button-fg-primary-rest: oklch(from var(--button-bg-primary-rest) calc(0.1 + 0.9 * clamp(0, (var(--anta-fill-label-switch) - l) * 1000, 1)) 0 h);
+  --button-fg-primary-rest: oklch(from var(--button-bg-primary-rest) calc(0.1 + 0.9 * clamp(0, (var(--anta-fill-fg-threshold) - l) * 1000, 1)) 0 h);
+}
+
+.checkbox {
+  --checkbox-bg-selected: light-dark(oklch(from var(--checkbox-tone-source) min(l, 0.85) c h), oklch(from var(--checkbox-tone-source) max(l, 0.38) c h));
+  --checkbox-bg-selected-hover: light-dark(oklch(from var(--checkbox-bg-selected) calc(l - 0.05) c h), oklch(from var(--checkbox-bg-selected) calc(l + 0.04) c h));
+  --checkbox-bg-selected-active: light-dark(oklch(from var(--checkbox-bg-selected) calc(l - 0.1) c h), oklch(from var(--checkbox-bg-selected) calc(l + 0.08) c h));
+  --checkbox-icon: oklch(from var(--checkbox-bg-selected) calc(0.1 + 0.87 * clamp(0, (var(--anta-fill-fg-threshold) - l) * 1000, 1)) 0 h);
+}
+
+.radio a-radio {
+  --radio-bg-selected: light-dark(oklch(from var(--radio-tone-source) min(l, 0.85) c h), oklch(from var(--radio-tone-source) max(l, 0.38) c h));
+  --radio-bg-selected-hover: light-dark(oklch(from var(--radio-bg-selected) calc(l - 0.05) c h), oklch(from var(--radio-bg-selected) calc(l + 0.04) c h));
+  --radio-bg-selected-active: light-dark(oklch(from var(--radio-bg-selected) calc(l - 0.1) c h), oklch(from var(--radio-bg-selected) calc(l + 0.08) c h));
+  --radio-dot: oklch(from var(--radio-bg-selected) calc(0.1 + 0.87 * clamp(0, (var(--anta-fill-fg-threshold) - l) * 1000, 1)) 0 h);
+}
+
+.switch {
+  --switch-track-on: light-dark(oklch(from var(--switch-tone-source) min(l, 0.85) c h), oklch(from var(--switch-tone-source) max(l, 0.38) c h));
+  --switch-track-on-hover: light-dark(oklch(from var(--switch-track-on) calc(l - 0.05) c h), oklch(from var(--switch-track-on) calc(l + 0.04) c h));
+  --switch-track-on-active: light-dark(oklch(from var(--switch-track-on) calc(l - 0.1) c h), oklch(from var(--switch-track-on) calc(l + 0.08) c h));
+  --switch-thumb: oklch(from var(--switch-track-on) calc(0.1 + 0.9 * clamp(0, (var(--anta-fill-fg-threshold) - l) * 1000, 1)) 0 h);
 }

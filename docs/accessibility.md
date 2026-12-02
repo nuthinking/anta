@@ -12,8 +12,8 @@ These colors fall below AA by design or by configuration:
 
 - Neutral `text-4` on `bg-2`, named `text-4` tones, and `text-5`. See
   [Low-priority text and contrast](#low-priority-text-and-contrast).
-- Fill labels for a custom seed near the label switch point, or after you raise
-  `--anta-fill-label-switch`. See [Color seeds](./theming.md#color-seeds).
+- Fill labels and marks for a custom seed near the fill foreground threshold, or
+  after you raise `--anta-fill-fg-threshold`. See [Color seeds](./theming.md#color-seeds).
 
 ## Colors
 
