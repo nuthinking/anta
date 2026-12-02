@@ -27,9 +27,12 @@ export default function themeFromUrl() {
           }
           if (req.method !== 'POST') return send(405, { error: 'Use POST.' })
           // Only the docs page itself may call this: other sites open in the same browser must not use it as a proxy.
-          const host = req.headers.host
-          const origin = req.headers.origin
-          if (!origin || new URL(origin).host !== host || req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'Same-origin requests only.' })
+          // `Origin: null` (sandboxed frames, data: pages) is not a URL, so parsing can throw.
+          let sameOrigin = false
+          try {
+            sameOrigin = new URL(req.headers.origin ?? '').host === req.headers.host
+          } catch {}
+          if (!sameOrigin || req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'Same-origin requests only.' })
 
           let raw = ''
           for await (const chunk of req) {

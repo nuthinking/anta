@@ -3,7 +3,7 @@
  * into suggestions for the configurator's controls. Pure, so it runs in tests.
  * Each suggestion says where it was read, so people can judge it before applying.
  */
-import type { Tone } from '../theming-lab-formulas.ts'
+import { SEED, type Tone } from '../theming-lab-formulas.ts'
 import { hexToOklch, oklchToHex } from './color.ts'
 import type { FontId, Level, NeutralMode } from './model.ts'
 
@@ -42,7 +42,11 @@ export interface Suggestions {
 const CHROMATIC = 0.06
 /** The browser's default link colors: an unstyled link says nothing about the brand. */
 const BROWSER_DEFAULTS = new Set(['#0000ee', '#551a8b'])
-/** Names of status colors in a site's CSS variables. */
+/**
+ * Status words in CSS variable names. Broader than the words the reader collects
+ * by: it also removes status colors collected through a brand word, such as
+ * `--text-primary-invalid-hover`.
+ */
 const STATUS_NAME = /(success|warning|danger|error|critical|info|invalid|negative|positive)/i
 const chroma = (hex: string) => hexToOklch(hex).c
 
@@ -126,8 +130,16 @@ export function rankBrands(r: Readings, limit = 3): BrandCandidate[] {
     })
 }
 
-const varFor = (vars: Record<string, string>, pattern: RegExp) => {
-  const hit = Object.entries(vars).find(([name, value]) => pattern.test(name) && chroma(value) >= CHROMATIC)
+/**
+ * Of the variables named for a status, the one nearest in lightness to Anta's
+ * own seed for it. A site names several shades of each status; a pale tint such
+ * as `--warning-bg`, or a dark text shade, makes a poor seed.
+ */
+const varFor = (vars: Record<string, string>, pattern: RegExp, tone: Tone) => {
+  const target = hexToOklch(SEED[tone]).l
+  const hit = Object.entries(vars)
+    .filter(([name, value]) => pattern.test(name) && chroma(value) >= CHROMATIC)
+    .sort((a, b) => Math.abs(hexToOklch(a[1]).l - target) - Math.abs(hexToOklch(b[1]).l - target))[0]
   return hit ? { hex: hit[1], name: hit[0] } : null
 }
 
@@ -148,7 +160,7 @@ export function suggest(r: Readings): Suggestions {
   const status: NonNullable<Suggestions['status']>['seeds'] = {}
   const names: string[] = []
   for (const [tone, pattern] of [['success', /success/i], ['warning', /warning/i], ['critical', /(danger|error|critical)/i], ['info', /info/i]] as const) {
-    const hit = varFor(r.vars, pattern)
+    const hit = varFor(r.vars, pattern, tone)
     if (hit) {
       status[tone] = hit.hex
       names.push(hit.name)

@@ -263,7 +263,7 @@ export default function ThemeScreens() {
     }
   }, [])
 
-  // The sample view swaps the page element, so the observer follows the view.
+  // The sample view swaps the page element, and each report names the view, so the observer follows it.
   useEffect(() => {
     // Report the content height so the parent sizes the iframe and nothing scrolls inside it.
     // Measure the page element: the document's scrollHeight never drops below the
@@ -274,7 +274,7 @@ export default function ThemeScreens() {
     })
     sizer.observe(page)
     return () => sizer.disconnect()
-  }, [view === 'sample'])
+  }, [view])
 
   const { zoom } = layout(width)
   // Below its minimum width a screen keeps that width and is zoomed out to fit.

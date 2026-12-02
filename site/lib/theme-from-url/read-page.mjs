@@ -7,7 +7,8 @@
  * that utility classes and bundled CSS hide from a plain HTML fetch.
  */
 import { lookup } from 'node:dns/promises'
-import { isIP } from 'node:net'
+import { createServer, request as httpRequest } from 'node:http'
+import { connect, isIP } from 'node:net'
 
 const NAV_TIMEOUT = 20_000
 
@@ -18,7 +19,100 @@ function isPrivateAddress(address) {
     return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)
   }
   const v6 = address.toLowerCase()
-  return v6 === '::1' || v6 === '::' || v6.startsWith('fc') || v6.startsWith('fd') || v6.startsWith('fe80') || v6.startsWith('::ffff:127.') || v6.startsWith('::ffff:10.') || v6.startsWith('::ffff:192.168.')
+  // An IPv4 address written as IPv6 is checked as IPv4: ::ffff:10.0.0.1, or
+  // ::ffff:a00:1 as the URL parser writes it.
+  const dotted = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v6)
+  if (dotted) return isPrivateAddress(dotted[1])
+  const hexed = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(v6)
+  if (hexed) {
+    const [hi, lo] = [parseInt(hexed[1], 16), parseInt(hexed[2], 16)]
+    return isPrivateAddress(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`)
+  }
+  return v6 === '::1' || v6 === '::' || v6.startsWith('fc') || v6.startsWith('fd') || v6.startsWith('fe80')
+}
+
+const isLocalName = (host) => host === 'localhost' || host.endsWith('.localhost')
+
+/**
+ * The public address to connect to for a hostname, or null when it reaches the
+ * local network: `localhost` and its subdomains, a private IP written out (IPv6
+ * without its brackets), a name that resolves to one, or a name that does not
+ * resolve.
+ */
+async function publicAddress(hostname) {
+  const host = hostname.replace(/^\[|\]$/g, '').toLowerCase()
+  if (isLocalName(host)) return null
+  if (isIP(host)) return isPrivateAddress(host) ? null : host
+  try {
+    const addresses = await lookup(host, { all: true })
+    if (!addresses.length || addresses.some((a) => isPrivateAddress(a.address))) return null
+    return addresses[0].address
+  } catch {
+    return null
+  }
+}
+
+/**
+ * A proxy on 127.0.0.1 that carries all of the headless browser's traffic. It
+ * resolves each host once and connects only to that public address, so the
+ * page, its redirects, its scripts' requests, and WebSockets cannot reach the
+ * local network, and a DNS answer cannot change between the check and the
+ * connection. Request interception cannot do this: Chrome follows redirects
+ * without showing them to Playwright's routes.
+ */
+let proxyPromise = null
+/** Starts the proxy once and returns its port. Exported for tests. */
+export function guardProxy() {
+  proxyPromise ??= new Promise((resolve, reject) => {
+    const server = createServer(async (req, res) => {
+      // Plain http: the request line carries the full URL.
+      let url
+      try {
+        url = new URL(req.url)
+      } catch {
+        return res.writeHead(400).end()
+      }
+      const address = url.protocol === 'http:' ? await publicAddress(url.hostname) : null
+      if (!address) return res.writeHead(403).end()
+      const headers = { ...req.headers }
+      delete headers['proxy-connection']
+      delete headers['proxy-authorization']
+      const upstream = httpRequest({ host: address, port: url.port || 80, method: req.method, path: `${url.pathname}${url.search}`, headers, setHost: false }, (up) => {
+        res.writeHead(up.statusCode ?? 502, up.headers)
+        up.pipe(res)
+      })
+      upstream.on('error', () => res.destroy())
+      req.pipe(upstream)
+    })
+    // https and WebSockets: a tunnel to host:port.
+    server.on('connect', async (req, socket, head) => {
+      socket.on('error', () => {})
+      let target
+      try {
+        target = new URL(`http://${req.url}`)
+      } catch {
+        return socket.end('HTTP/1.1 400 Bad Request\r\n\r\n')
+      }
+      const address = await publicAddress(target.hostname)
+      if (!address) return socket.end('HTTP/1.1 403 Forbidden\r\n\r\n')
+      const upstream = connect(Number(target.port) || 443, address, () => {
+        socket.write('HTTP/1.1 200 Connection Established\r\n\r\n')
+        if (head.length) upstream.write(head)
+        upstream.pipe(socket)
+        socket.pipe(upstream)
+      })
+      upstream.on('error', () => socket.destroy())
+      socket.on('close', () => upstream.destroy())
+    })
+    server.on('error', (error) => {
+      proxyPromise = null
+      reject(error)
+    })
+    // The proxy never keeps a command-line run alive.
+    server.unref()
+    server.listen(0, '127.0.0.1', () => resolve(server.address().port))
+  })
+  return proxyPromise
 }
 
 /** A public http(s) URL, or an error message. */
@@ -31,12 +125,17 @@ export async function checkUrl(raw) {
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return { error: 'Use an http or https address.' }
   if (url.username || url.password) return { error: 'Addresses with credentials are not supported.' }
-  try {
-    const addresses = await lookup(url.hostname, { all: true })
-    if (!addresses.length || addresses.some((a) => isPrivateAddress(a.address))) return { error: 'Only public websites can be read.' }
-  } catch {
-    return { error: `Could not find ${url.hostname}.` }
+  const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase()
+  if (!isIP(host) && !isLocalName(host)) {
+    // Tell an unknown name apart from a private one before the shared check.
+    try {
+      await lookup(host)
+    } catch {
+      return { error: `Could not find ${url.hostname}.` }
+    }
   }
+  // An early, clear answer. The proxy enforces the same rule on every connection.
+  if (!(await publicAddress(url.hostname))) return { error: 'Only public websites can be read.' }
   return { url: url.href }
 }
 
@@ -44,31 +143,49 @@ let browserPromise = null
 async function browser() {
   if (!browserPromise) {
     const { chromium } = await import('playwright')
+    const options = async () => ({
+      headless: true,
+      // Everything through the guard proxy; `<-loopback>` stops Chrome sending
+      // localhost and 127.0.0.1 around the proxy, as it does by default.
+      proxy: { server: `http://127.0.0.1:${await guardProxy()}`, bypass: '<-loopback>' },
+      // WebRTC's UDP would otherwise skip the proxy.
+      args: ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
+    })
     // Playwright's own Chromium when installed, otherwise the system Chrome the tests use.
-    browserPromise = chromium.launch({ headless: true }).catch(() => chromium.launch({ headless: true, channel: 'chrome' }))
-    browserPromise.catch(() => { browserPromise = null })
+    const launching = options().then((o) => chromium.launch(o).catch(() => chromium.launch({ ...o, channel: 'chrome' })))
+    browserPromise = launching
+    // A failed launch, or a browser that later crashes or closes, is launched again on the next read.
+    launching.then((b) => b.on('disconnected', () => { if (browserPromise === launching) browserPromise = null }), () => { if (browserPromise === launching) browserPromise = null })
   }
   return browserPromise
 }
 
 /** Runs in the page: computed styles of representative elements, colors as hex. */
 function collect() {
-  const canvas = document.createElement('canvas').getContext('2d')
-  // Normalize any CSS color (rgb, oklch, named) to #rrggbb, or null when transparent or invalid.
+  // Normalize any CSS color (rgb, oklch, lab, display-p3, named) to sRGB #rrggbb by
+  // painting it on a one-pixel canvas: computed styles keep a color's own format,
+  // so reading its text would miss every color not written in rgb().
+  // Colors under 50% opacity are null; others are blended over white.
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const paint = canvas.getContext('2d', { willReadFrequently: true })
+  const seen = new Map()
   const hex = (value) => {
-    if (!value || value === 'transparent') return null
-    // Alpha is the fourth value of rgba(r, g, b, a), or follows a slash: rgb(r g b / a), oklch(l c h / a).
-    // rgb(r, g, b) has none: its last value is blue.
-    const alpha = /^rgba\((?:[^,)]*,){3}\s*([\d.]+%?)\s*\)$|\/\s*([\d.]+%?)\s*\)$/.exec(value.trim())
-    if (alpha) {
-      const a = alpha[1] ?? alpha[2]
-      if (parseFloat(a) / (a.endsWith('%') ? 100 : 1) < 0.5) return null
+    if (!value || value === 'none' || value === 'transparent') return null
+    if (seen.has(value)) return seen.get(value)
+    let out = null
+    if (CSS.supports('color', value)) {
+      paint.clearRect(0, 0, 1, 1)
+      paint.fillStyle = value
+      paint.fillRect(0, 0, 1, 1)
+      const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data
+      if (a >= 128) {
+        const k = a / 255
+        out = `#${[r, g, b].map((v) => Math.round(v * k + 255 * (1 - k)).toString(16).padStart(2, '0')).join('')}`
+      }
     }
-    canvas.fillStyle = '#010203'
-    canvas.fillStyle = value
-    const out = canvas.fillStyle
-    if (out === '#010203' && value.replace(/\s/g, '') !== '#010203') return null
-    return /^#[0-9a-f]{6}$/i.test(out) ? out.toLowerCase() : null
+    seen.set(value, out)
+    return out
   }
   const visible = (el) => {
     const r = el.getBoundingClientRect()
@@ -109,6 +226,7 @@ function collect() {
   // Anything clickable of button size with a fill or a border counts, whatever its
   // class names: many sites style plain links as their main buttons (Notion).
   // Clickables with neither are links, read below.
+  const buttonEls = new Set()
   const buttons = sample('button, [role="button"], input[type="submit"], input[type="button"], a', 400).flatMap((el) => {
     const r = el.getBoundingClientRect()
     if (r.height < 20 || r.height > 88 || r.width < 40 || r.width > 480) return []
@@ -117,9 +235,11 @@ function collect() {
     const borderWidth = parseFloat(cs.borderTopWidth) || 0
     const border = borderWidth >= 1 ? hex(cs.borderTopColor) : null
     if (!fill && !border) return []
+    buttonEls.add(el)
     return [{ bg: fill?.color ?? null, fg: hex(cs.color), border, borderWidth, radius: fill ? fill.radius : parseFloat(cs.borderTopLeftRadius) || 0, height: r.height, area: r.width * r.height, top: r.top }]
   }).slice(0, 40)
-  const links = sample('main a, article a, p a, nav a, a', 60).map((el) => hex(getComputedStyle(el).color)).filter(Boolean)
+  // Text links, in page order; links styled as buttons were counted above.
+  const links = sample('a', 400).filter((el) => !buttonEls.has(el)).slice(0, 60).map((el) => hex(getComputedStyle(el).color)).filter(Boolean)
   const inputs = sample('input[type="text"], input[type="email"], input[type="search"], input:not([type]), textarea, select', 10).map((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0)
 
   // Large colored areas in the first screens: hero, header, banners, cards.
@@ -156,17 +276,32 @@ function collect() {
   const vars = {}
   const rootStyle = getComputedStyle(document.documentElement)
   const NAME = /(brand|primary|accent|success|danger|error|critical|warning|info)/i
-  for (const sheet of document.styleSheets) {
-    let rules
-    try { rules = sheet.cssRules } catch { continue }
+  // Tokens often sit inside @layer (Tailwind v4), @media, or @supports, or in an
+  // @import. Values come from the root's computed style, so they are light mode's.
+  const readRules = (rules, depth) => {
     for (const rule of rules ?? []) {
-      if (!rule.style || !/(^|,)\s*(:root|html)\b/.test(rule.selectorText ?? '')) continue
+      if (rule.styleSheet && depth < 4) {
+        let imported
+        try { imported = rule.styleSheet.cssRules } catch { continue }
+        readRules(imported, depth + 1)
+        continue
+      }
+      if (!rule.selectorText) {
+        if (rule.cssRules && depth < 4) readRules(rule.cssRules, depth + 1)
+        continue
+      }
+      if (!rule.style || !/(^|,)\s*(:root|html)\b/.test(rule.selectorText)) continue
       for (const name of rule.style) {
-        if (!name.startsWith('--') || !NAME.test(name) || Object.keys(vars).length >= 80) continue
+        if (!name.startsWith('--') || !NAME.test(name) || name in vars || Object.keys(vars).length >= 80) continue
         const c = hex(rootStyle.getPropertyValue(name).trim())
         if (c) vars[name] = c
       }
     }
+  }
+  for (const sheet of document.styleSheets) {
+    let rules
+    try { rules = sheet.cssRules } catch { continue }
+    readRules(rules, 0)
   }
 
   return {
@@ -188,12 +323,6 @@ function collect() {
 export async function readPage(url, { signal } = {}) {
   const b = await browser()
   const context = await b.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'light', javaScriptEnabled: true })
-  // Block requests that would reach the local network, including after redirects.
-  await context.route('**/*', (route) => {
-    const host = new URL(route.request().url()).hostname
-    if (host === 'localhost' || (isIP(host) && isPrivateAddress(host))) return route.abort()
-    return route.continue()
-  })
   const stop = () => context.close().catch(() => {})
   signal?.addEventListener('abort', stop, { once: true })
   try {

@@ -229,3 +229,37 @@ test('unstyled links and status-named variables are not brand evidence', async (
   const vars = { '--text-primary-error-hover': '#a3150f', '--bg-primary-core': '#ff385c' }
   assert.deepEqual(rankBrands({ ...empty, vars }).map((b) => b.hex), ['#ff385c'])
 })
+
+test('status colors take the variable nearest in lightness to the seed', async () => {
+  const { suggest } = await import('../site/src/components/theme-configurator/suggest.ts')
+  const r = { themeColor: null, background: '#ffffff', text: '#000000', fontFamily: 'Arial', fontSize: 16, buttons: [], surfaces: [], logo: [], links: [], inputRadii: [], vars: { '--warning-bg': '#ffe9a8', '--warning': '#c97a00', '--warning-text': '#5c3b00' } }
+  // Not the pale background, and not the dark text shade.
+  assert.equal(suggest(r).status.seeds.warning, '#c97a00')
+})
+
+test('the website reader refuses local addresses in any spelling', async () => {
+  const { checkUrl } = await import('../site/lib/theme-from-url/read-page.mjs')
+  for (const url of ['http://localhost:4321/', 'http://foo.localhost/', 'http://[::1]:4321/', 'http://127.0.0.1/', 'http://[::ffff:127.0.0.1]/', 'http://[::ffff:10.0.0.1]/', 'http://192.168.1.1/']) {
+    assert.deepEqual(await checkUrl(url), { error: 'Only public websites can be read.' }, url)
+  }
+  assert.deepEqual(await checkUrl('ftp://example.com/'), { error: 'Use an http or https address.' })
+})
+
+test("the reader's proxy refuses local connections, for http and for tunnels", async () => {
+  const { request } = await import('node:http')
+  const { guardProxy } = await import('../site/lib/theme-from-url/read-page.mjs')
+  const port = await guardProxy()
+  const status = (options) => new Promise((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port, ...options })
+    req.on('response', (res) => { res.resume(); resolve(res.statusCode) })
+    req.on('connect', (res, socket) => { socket.destroy(); resolve(res.statusCode) })
+    req.on('error', reject)
+    req.end()
+  })
+  for (const target of ['http://127.0.0.1:9/', 'http://localhost:9/', 'http://foo.localhost:9/', 'http://[::1]:9/', 'http://10.0.0.1/']) {
+    assert.equal(await status({ path: target, headers: { host: new URL(target).host } }), 403, target)
+  }
+  for (const target of ['127.0.0.1:443', 'localhost:443', '[::1]:443', '192.168.1.1:443']) {
+    assert.equal(await status({ method: 'CONNECT', path: target }), 403, target)
+  }
+})

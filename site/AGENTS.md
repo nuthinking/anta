@@ -432,8 +432,12 @@ package changes.
   compact `sample` view. `astro build` emits no endpoint, so the deployed docs
   hide the link (`import.meta.env.DEV`). Serving it from a deployment needs a
   server-side reader, such as a Cloudflare Worker with Browser Rendering; only
-  `readPage()` would change. The endpoint accepts same-origin requests only
-  and refuses private and loopback addresses. It reads one site at a time: a
+  `readPage()` would change. The endpoint accepts same-origin requests only.
+  All of the headless browser's traffic goes through a proxy on 127.0.0.1
+  (`guardProxy()`) that resolves each host once and connects only to public
+  addresses, so redirects, page scripts, and WebSockets cannot reach the local
+  network. Playwright's request routes cannot enforce this: Chrome follows
+  redirects without showing them to routes. It reads one site at a time: a
   new request, or the page dropping its request, ends the read in progress.
   `node site/scripts/brand-colors.mjs <url>` prints the three brand colors
   from the command line (Node 24).
