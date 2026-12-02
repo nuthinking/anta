@@ -37,8 +37,8 @@
        Constants come from the lab's Tag spec. Neutral is the base; named tones
        and a custom color re-point the source + role tokens (rules below). */
     --tag-tone-source: var(--anta-seed-neutral);
-    --tag-tint: light-dark(oklch(from var(--tag-tone-source) 0.55 0.03 h), oklch(from var(--tag-tone-source) 0.63 0.04 h));
-    --tag-bg-solid: light-dark(oklch(from var(--tag-tone-source) 0.55 0.015 h), oklch(from var(--tag-tone-source) 0.48 0.015 h));
+    --tag-tint: light-dark(oklch(from var(--tag-tone-source) 0.55 min(c, 0.03) h), oklch(from var(--tag-tone-source) 0.63 min(c, 0.04) h));
+    --tag-bg-solid: light-dark(oklch(from var(--tag-tone-source) 0.55 min(c, 0.015) h), oklch(from var(--tag-tone-source) 0.48 min(c, 0.015) h));
     --tag-text: var(--text-3);
     --tag-edge: var(--text-2);
 

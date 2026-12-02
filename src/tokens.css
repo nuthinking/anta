@@ -17,11 +17,10 @@
    color: each token is `oklch(from var(--anta-seed-{tone}) L C h)`, taking the
    seed's hue and pinning lightness/chroma per role and theme. Override one seed
    (e.g. `--anta-seed-brand`) on any ancestor and its entire scale re-derives.
-   The neutral seed is near-grey, so neutral tokens stay grey with the same
-   formula. Light and dark share the seeds and differ only in the pinned L/C.
-   On a colored tone the pinned chroma is a cap, `min(c, C)`, so a muted seed
-   gives a muted tone. Filled controls take the seed's own lightness; see the
-   colored-tone rules in Button, Checkbox, Radio, Switch, and Tag.
+   Light and dark share the seeds and differ only in the pinned L/C. The
+   pinned chroma is a cap, `min(c, C)`, so a muted seed gives a muted tone and
+   a grey seed gives a grey one. Filled controls take the seed's own
+   lightness; see the colored-tone rules in Button, Checkbox, Radio, Switch, and Tag.
    The hand-tuned literals that shipped before this are available as the opt-in
    `@antadesign/anta/theme-antune.css`. L/C constants mirror the theming lab. */
 
@@ -109,10 +108,10 @@
      5 = most raised. No --bg-1-{tone}; bg-1 is neutral-only. */
   /* Backgrounds — light, neutral */
   --bg-1: oklch(from var(--anta-seed-neutral) 1 0 h);
-  --bg-2: oklch(from var(--anta-seed-neutral) 0.985 0.002 h);
-  --bg-3: oklch(from var(--anta-seed-neutral) 0.97 0.004 h);
-  --bg-4: oklch(from var(--anta-seed-neutral) 0.954 0.004 h);
-  --bg-5: oklch(from var(--anta-seed-neutral) 0.935 0.006 h);
+  --bg-2: oklch(from var(--anta-seed-neutral) 0.985 min(c, 0.002) h);
+  --bg-3: oklch(from var(--anta-seed-neutral) 0.97 min(c, 0.004) h);
+  --bg-4: oklch(from var(--anta-seed-neutral) 0.954 min(c, 0.004) h);
+  --bg-5: oklch(from var(--anta-seed-neutral) 0.935 min(c, 0.006) h);
 
   /* Backgrounds — light, brand */
   --bg-2-brand: oklch(from var(--anta-seed-brand) 0.99 min(c, 0.004) h);
@@ -145,8 +144,8 @@
   --bg-5-critical: oklch(from var(--anta-seed-critical) 0.935 min(c, 0.03) h);
 
   /* Text — light, neutral */
-  --text-1: oklch(from var(--anta-seed-neutral) 0.1 0.01 h);
-  --text-2: oklch(from var(--anta-seed-neutral) 0.3 0.015 h);
+  --text-1: oklch(from var(--anta-seed-neutral) 0.1 min(c, 0.01) h);
+  --text-2: oklch(from var(--anta-seed-neutral) 0.3 min(c, 0.015) h);
   --text-3: color-mix(in oklch, var(--text-2) 82%, transparent);
   --text-4: color-mix(in oklch, var(--text-2) 66%, transparent);
   --text-5: color-mix(in oklch, var(--text-2) 40%, transparent);
@@ -187,11 +186,11 @@
   --text-5-critical: color-mix(in oklch, var(--text-2-critical) 40%, transparent);
 
   /* Borders — light, neutral */
-  --border-1: oklch(from var(--anta-seed-neutral) 0.67 0.008 h);
-  --border-2: oklch(from var(--anta-seed-neutral) 0.8 0.008 h);
-  --border-3: oklch(from var(--anta-seed-neutral) 0.86 0.008 h);
-  --border-4: oklch(from var(--anta-seed-neutral) 0.9 0.008 h);
-  --border-5: oklch(from var(--anta-seed-neutral) 0.935 0.008 h);
+  --border-1: oklch(from var(--anta-seed-neutral) 0.67 min(c, 0.008) h);
+  --border-2: oklch(from var(--anta-seed-neutral) 0.8 min(c, 0.008) h);
+  --border-3: oklch(from var(--anta-seed-neutral) 0.86 min(c, 0.008) h);
+  --border-4: oklch(from var(--anta-seed-neutral) 0.9 min(c, 0.008) h);
+  --border-5: oklch(from var(--anta-seed-neutral) 0.935 min(c, 0.008) h);
 
   /* Borders — light, brand */
   --border-1-brand: oklch(from var(--anta-seed-brand) 0.67 min(c, 0.13) h);
@@ -246,10 +245,10 @@
 
   /* Backgrounds — dark, neutral */
   --bg-1: oklch(from var(--anta-seed-neutral) 0 0 h);
-  --bg-2: oklch(from var(--anta-seed-neutral) 0.16 0.002 h);
-  --bg-3: oklch(from var(--anta-seed-neutral) 0.177 0.005 h);
-  --bg-4: oklch(from var(--anta-seed-neutral) 0.191 0.006 h);
-  --bg-5: oklch(from var(--anta-seed-neutral) 0.2 0.009 h);
+  --bg-2: oklch(from var(--anta-seed-neutral) 0.16 min(c, 0.002) h);
+  --bg-3: oklch(from var(--anta-seed-neutral) 0.177 min(c, 0.005) h);
+  --bg-4: oklch(from var(--anta-seed-neutral) 0.191 min(c, 0.006) h);
+  --bg-5: oklch(from var(--anta-seed-neutral) 0.2 min(c, 0.009) h);
 
   /* Backgrounds — dark, brand */
   --bg-2-brand: oklch(from var(--anta-seed-brand) 0.13 min(c, 0.02) h);
@@ -282,8 +281,8 @@
   --bg-5-critical: oklch(from var(--anta-seed-critical) 0.205 min(c, 0.055) h);
 
   /* Text — dark, neutral */
-  --text-1: oklch(from var(--anta-seed-neutral) 0.94 0.008 h);
-  --text-2: oklch(from var(--anta-seed-neutral) 0.8 0.015 h);
+  --text-1: oklch(from var(--anta-seed-neutral) 0.94 min(c, 0.008) h);
+  --text-2: oklch(from var(--anta-seed-neutral) 0.8 min(c, 0.015) h);
   --text-3: color-mix(in oklch, var(--text-2) 80%, transparent);
   --text-4: color-mix(in oklch, var(--text-2) 62%, transparent);
   --text-5: color-mix(in oklch, var(--text-2) 40%, transparent);
@@ -324,11 +323,11 @@
   --text-5-critical: color-mix(in oklch, var(--text-2-critical) 40%, transparent);
 
   /* Borders — dark, neutral */
-  --border-1: oklch(from var(--anta-seed-neutral) 0.52 0.008 h);
-  --border-2: oklch(from var(--anta-seed-neutral) 0.41 0.008 h);
-  --border-3: oklch(from var(--anta-seed-neutral) 0.33 0.008 h);
-  --border-4: oklch(from var(--anta-seed-neutral) 0.26 0.008 h);
-  --border-5: oklch(from var(--anta-seed-neutral) 0.21 0.008 h);
+  --border-1: oklch(from var(--anta-seed-neutral) 0.52 min(c, 0.008) h);
+  --border-2: oklch(from var(--anta-seed-neutral) 0.41 min(c, 0.008) h);
+  --border-3: oklch(from var(--anta-seed-neutral) 0.33 min(c, 0.008) h);
+  --border-4: oklch(from var(--anta-seed-neutral) 0.26 min(c, 0.008) h);
+  --border-5: oklch(from var(--anta-seed-neutral) 0.21 min(c, 0.008) h);
 
   /* Borders — dark, brand */
   --border-1-brand: oklch(from var(--anta-seed-brand) 0.52 min(c, 0.15) h);
