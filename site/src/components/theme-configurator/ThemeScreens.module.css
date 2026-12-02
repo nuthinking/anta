@@ -194,3 +194,13 @@
   gap: 16px;
   align-items: start;
 }
+/* The From website dialog's sample: one compact screen, always light. */
+.samplePage {
+  background: var(--bg-1);
+  color: var(--text-2);
+}
+.samplePage *,
+.samplePage *::before,
+.samplePage *::after {
+  box-sizing: border-box;
+}

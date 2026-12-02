@@ -137,7 +137,11 @@ export default function ThemeConfigurator() {
         {/* Stays in view while the page scrolls the preview. It never scrolls
             inside itself: taller than the window, it sticks by its bottom edge. */}
         <div ref={sticky} className={styles.panelSticky}>
-        <RailTheme state={state} update={update} pickerRev={pickerRev} onBase={startFrom} />
+        <RailTheme state={state} update={update} pickerRev={pickerRev} onBase={startFrom}
+          onWebsite={(change) => {
+            setState(change)
+            setPickerRev((r) => r + 1)
+          }} />
         {/* One stack of buttons 8px apart. */}
         <div className={styles.footer}>
           <div className={styles.footerActions}>
