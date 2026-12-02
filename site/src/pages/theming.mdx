@@ -207,6 +207,10 @@ lightness and chroma. Their label or mark is white on a darker fill and dark on
 a lighter one. Toned text, backgrounds, and borders take the seed's hue and
 chroma at a fixed lightness, so they stay readable on the page.
 
+Neutral text, backgrounds, borders, and components take the neutral seed's hue
+and chroma up to a low cap, so a grey `--anta-seed-neutral` gives a grey
+interface.
+
 The label changes at an OKLCH lightness of 0.566, set by
 `--anta-fill-label-switch`. Raise it to keep white labels on lighter fills, which
 lowers their WCAG 2 contrast, or lower it for more dark labels:
