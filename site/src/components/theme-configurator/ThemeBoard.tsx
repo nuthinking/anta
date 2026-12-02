@@ -31,7 +31,7 @@ function CardHead({ title, subtitle, children }: { title: string; subtitle?: str
 
 function Runs() {
   return (
-    <Card className={styles.card} aria-label="Recent test runs">
+    <Card className={styles.card}>
       <div className={styles.stack}>
         <CardHead title="Recent test runs" subtitle="Checkout service · Last 24 hours">
           <div className={screens.row}>
@@ -82,7 +82,7 @@ function Runs() {
 function Usage() {
   const split = [['Test runs', '248.1 h'], ['Multiverse debugger', '52.3 h'], ['Causality analysis', '24.2 h']]
   return (
-    <Card className={styles.card} aria-label="Core hours">
+    <Card className={styles.card}>
       <div className={styles.stack}>
         <CardHead title="Core hours">
           <Tabs label="Period" size="small" defaultValue="week" options={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }]} />
@@ -105,7 +105,7 @@ function Usage() {
 
 function Live() {
   return (
-    <Card className={styles.card} aria-label="Run in progress">
+    <Card className={styles.card}>
       <div className={styles.stack}>
         <CardHead title="Checkout resilience" subtitle="Run #1842 · Started at 10:24" />
         <Steps label="Run phases" tone="brand" orientation="vertical" defaultValue="explore" options={[
@@ -121,7 +121,7 @@ function Live() {
 
 function NewRun() {
   return (
-    <Card className={styles.card} aria-label="Create a test run">
+    <Card className={styles.card}>
       <div className={styles.stack}>
         <CardHead title="Create a test run" subtitle="Choose what to test and when to start" />
         <Input label="Run name" defaultValue="Checkout resilience" />
@@ -148,13 +148,13 @@ function NewRun() {
 
 function Notifications() {
   return (
-    <Card className={styles.card} aria-label="Notifications">
+    <Card className={styles.card}>
       <div className={styles.stack}>
         <CardHead title="Notifications" />
         <Switch label="Failed runs" hint="Email me when a property fails" labelPosition="start" defaultChecked tone="brand" />
         <Switch label="Weekly digest" hint="Core hours and pass rate, every Monday" labelPosition="start" tone="brand" />
         <Checkbox label="Only runs I started" defaultChecked tone="brand" />
-        <Banner tone="info" message="Changes apply to new runs." closable />
+        <Banner tone="info" message="Changes apply to new runs." />
       </div>
     </Card>
   )

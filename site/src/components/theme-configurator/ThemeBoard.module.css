@@ -1,4 +1,4 @@
-/* Exploration A: cards on the preview's background, at their natural widths. */
+/* The Screens view: cards on the preview's background, each at its natural width. */
 .frame {
   container-type: inline-size;
 }
@@ -35,7 +35,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-@container (min-width: 600px) {
+/* Side by side once each card fits its header, about 340px. */
+@container (min-width: 690px) {
   .pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -51,6 +52,8 @@
 }
 .head {
   display: flex;
+  /* Actions drop below the title when the card is too narrow for both. */
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
@@ -67,7 +70,7 @@
   gap: 8px;
 }
 .search {
-  flex: 1 1 160px;
+  flex: 1 1 120px;
 }
 .scope {
   flex: 0 1 170px;
