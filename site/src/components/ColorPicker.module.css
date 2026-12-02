@@ -8,13 +8,6 @@
     repeating-conic-gradient(var(--bg-5) 0 25%, var(--bg-1) 0 50%) 0 0 / 8px 8px;
 }
 
-/* One tab: the pad, the strips, then the fields. */
-.pane {
-  display: grid;
-  gap: 10px;
-  margin-block-start: 10px;
-}
-
 .fields {
   display: flex;
   gap: 8px;
