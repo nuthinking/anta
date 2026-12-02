@@ -14,7 +14,7 @@ import Catalog from './ThemeCatalog.tsx'
 import { Chart, Legend, refreshPalette, setChartScale, type Palette } from './ThemeChart.tsx'
 import styles from './ThemeScreens.module.css'
 
-type View = 'grid' | 'list'
+type View = 'grid' | 'list' | 'sample'
 const THEMES: Record<string, string> = { none: '/themes/default.css', antune: '/themes/antune.css', antithesis: '/themes/antithesis.css' }
 /** A screen's content area. `active` names the page it stands for. */
 function Shell({ children }: { active?: string; children: any }) {
@@ -74,7 +74,8 @@ const passRate = (p: Palette, height: number, z: number): PlotArgs<Node> => ({
   axis: { x: { min: 1, max: 30, label: '' }, y: { min: 80, max: 100, label: '' } },
 })
 
-function Dashboard() {
+/** `compact` is the From website dialog's sample: filters in place of the charts, and a row for every status tone. */
+function Dashboard({ compact = false }: { compact?: boolean }) {
   const stats = [
     ['Passing runs', '1,284', 'success', '+12%'],
     ['Failures', '37', 'critical', '−4%'],
@@ -84,6 +85,7 @@ function Dashboard() {
     ['Checkout resilience', '#1842 · main', '1h 22m', 'info', 'Running'],
     ['Payment recovery', '#1841 · main', '2h 04m', 'success', 'Passed'],
     ['Inventory consistency', '#1840 · release', '48m', 'critical', 'Failed'],
+    ...(compact ? [['Ledger replay', '#1839 · main', '36m', 'warning', 'Flaky']] as const : []),
   ] as const
   return (
     <Shell active="Overview">
@@ -101,7 +103,14 @@ function Dashboard() {
           </Card>
         ))}
       </div>
-      <div className={styles.charts}>
+      {compact && (
+        <div className={styles.filters}>
+          <Input size="small" aria-label="Search runs" placeholder="Search runs…" leading={<Icon shape="search" />} />
+          <Select size="small" aria-label="Scope" defaultValue="network" options={[{ value: 'network', label: 'Scope: Network' }, { value: 'storage', label: 'Scope: Storage' }]} />
+          <Checkbox tone="brand" defaultChecked>Only mine</Checkbox>
+        </div>
+      )}
+      {!compact && <div className={styles.charts}>
         <Card header="Core hours" subtitle="By day, this week">
           <Chart label="Core hours by day, stacked by activity" height={CHART_HEIGHT} args={coreHours} />
           <Legend items={[['Test runs', 'brand'], ['Debugger', 'brandSoft'], ['Analysis', 'brandFaint']]} />
@@ -110,7 +119,7 @@ function Dashboard() {
           <Chart label="Pass rate over the last 30 days" height={CHART_HEIGHT} args={passRate} />
           <Legend items={[['Passed', 'brand'], ['Target', 'muted']]} />
         </Card>
-      </div>
+      </div>}
       <div className={styles.table}>
         {recent.map(([name, ref, time, tone, status]) => (
           <div key={name} className={styles.tableRow}>
@@ -235,7 +244,7 @@ export default function ThemeScreens() {
       }
       document.documentElement.classList.toggle('dark', dark === true)
       if (typeof css === 'string' && custom.textContent !== css) custom.textContent = css
-      if (v === 'grid' || v === 'list') setView(v)
+      if (v === 'grid' || v === 'list' || v === 'sample') setView(v)
       // Charts take their colors as values: re-read them once the new theme has applied.
       // A theme stylesheet loads asynchronously, so read again after it has had time to.
       for (const delay of [0, 200, 800]) setTimeout(refreshPalette, delay)
@@ -254,6 +263,7 @@ export default function ThemeScreens() {
     }
   }, [])
 
+  // The sample view swaps the page element, so the observer follows the view.
   useEffect(() => {
     // Report the content height so the parent sizes the iframe and nothing scrolls inside it.
     // Measure the page element: the document's scrollHeight never drops below the
@@ -264,12 +274,22 @@ export default function ThemeScreens() {
     })
     sizer.observe(page)
     return () => sizer.disconnect()
-  }, [])
+  }, [view === 'sample'])
 
   const { zoom } = layout(width)
   // Below its minimum width a screen keeps that width and is zoomed out to fit.
   const sized = zoom < 1 ? { zoom, width: `${MIN_WIDTH}px` } : undefined
   useEffect(() => setChartScale(zoom), [zoom])
+
+  // The dialog sample: one compact screen, zoomed out to the width it is given.
+  if (view === 'sample') {
+    const fit = Math.min(1, width / MIN_WIDTH)
+    return (
+      <div className={styles.samplePage} data-preview-page>
+        <div style={fit < 1 ? { zoom: fit, width: `${MIN_WIDTH}px` } : undefined}><Dashboard compact /></div>
+      </div>
+    )
+  }
 
   return (
     <div className={styles.page} data-preview-page>

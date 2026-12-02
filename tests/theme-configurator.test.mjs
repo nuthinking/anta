@@ -179,3 +179,43 @@ test('shipped themes re-derive for new seeds and reproduce themselves at their o
     assert.match(large, /--font-size-medium: 16px;/)
   }
 })
+
+test('website readings give three ranked brand colors and control suggestions', async () => {
+  const { rankBrands, suggest } = await import('../site/src/components/theme-configurator/suggest.ts')
+  const readings = {
+    themeColor: '#635bff',
+    background: '#ffffff',
+    text: '#1a1a1a',
+    fontFamily: '"Inter", sans-serif',
+    fontSize: 15,
+    buttons: [
+      { bg: '#635bff', fg: '#ffffff', border: null, borderWidth: 0, radius: 6, height: 36, area: 4000, top: 200 },
+      { bg: '#5851ea', fg: '#ffffff', border: null, borderWidth: 0, radius: 6, height: 36, area: 4000, top: 300 },
+      { bg: '#ffffff', fg: '#1a1a1a', border: '#e0e0e0', borderWidth: 1, radius: 6, height: 36, area: 4000, top: 300 },
+    ],
+    surfaces: [{ color: '#0a2540', area: 400000 }, { color: '#ffb000', area: 20000 }],
+    logo: ['#635bff'],
+    links: ['#0a7cff', '#0a7cff'],
+    inputRadii: [6],
+    vars: { '--color-success': '#1ea672', '--color-danger': '#df1b41', '--spacing': '#000000' },
+  }
+  const brands = rankBrands(readings)
+  assert.equal(brands.length, 3)
+  // The button fill and its near shade merge, and win.
+  assert.equal(brands[0].hex, '#635bff')
+  assert.match(brands[0].source, /^Primary buttons/)
+  assert.ok(brands[0].share > brands[1].share && brands[1].share >= brands[2].share)
+  assert.ok(brands.every((b) => b.hex !== '#5851ea'))
+  // Greys never count as brand colors.
+  assert.ok(brands.every((b) => b.hex !== '#ffffff' && b.hex !== '#e0e0e0'))
+
+  const s = suggest(readings)
+  assert.equal(s.neutral.mode, 'grey')
+  assert.deepEqual(s.status.seeds, { success: '#1ea672', critical: '#df1b41' })
+  assert.equal(s.font.id, 'neo-grotesque')
+  assert.equal(s.size.level, 1)
+  assert.equal(s.corners.level, 1)
+  // Pills read as Round.
+  const pills = suggest({ ...readings, buttons: [{ ...readings.buttons[0], radius: 18 }] })
+  assert.equal(pills.corners.level, 2)
+})

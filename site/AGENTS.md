@@ -422,6 +422,21 @@ package changes.
   (tested). Their export is the whole theme file.
 - **View CSS is read-only.** `CodeView.tsx` colors the file with Shiki, loaded
   on first use with the Playground's themes.
+- **"Pick from website" works only on the local dev server.** The browser
+  cannot read other sites (CORS), so `integrations/theme-from-url.mjs` adds a
+  dev-server-only `POST /api/theme-from-url/` that renders the site in headless
+  Chrome (`lib/theme-from-url/read-page.mjs`, through Playwright) and returns
+  computed-style readings. `suggest.ts` turns them into three ranked brand
+  colors and values for Neutral, Status, Font, Text size, and Corners.
+  `FromWebsite.tsx` previews the picked suggestions in the preview document's
+  compact `sample` view. `astro build` emits no endpoint, so the deployed docs
+  hide the link (`import.meta.env.DEV`). Serving it from a deployment needs a
+  server-side reader, such as a Cloudflare Worker with Browser Rendering; only
+  `readPage()` would change. The endpoint accepts same-origin requests only
+  and refuses private and loopback addresses. It reads one site at a time: a
+  new request, or the page dropping its request, ends the read in progress.
+  `node site/scripts/brand-colors.mjs <url>` prints the three brand colors
+  from the command line (Node 24).
 - `pnpm test` runs `tests/theme-configurator.test.mjs`. Run it after changing
   the engine or `tokens.css`.
 

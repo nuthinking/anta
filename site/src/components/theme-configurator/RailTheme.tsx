@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks'
 import { Button, Select, Tabs } from '@antadesign/anta'
 import ColorPicker from '../ColorPicker'
+import FromWebsite from './FromWebsite.tsx'
 import { FONTS, type Base, type FontId, type Level, type ThemeState } from './model.ts'
 import { Field, Seg, type Update } from './controls.tsx'
 import { seedsFor } from './sources.ts'
@@ -30,16 +31,19 @@ function Section({ title, children }: { title: string; children: any }) {
   )
 }
 
-export default function RailTheme({ state, update, onBase, pickerRev }: {
+export default function RailTheme({ state, update, onBase, onWebsite, pickerRev }: {
   state: ThemeState
   update: Update
   /** Switch base: the theme as it is replaces the current settings. */
   onBase: (base: Base) => void
+  /** Applies suggestions read from a website. */
+  onWebsite: (change: (s: ThemeState) => ThemeState) => void
   /** Changes when seeds change from outside the pickers, so they remount with the new value. */
   pickerRev: number
 }) {
   const shipped = state.base !== 'default'
   const [statusRev, setStatusRev] = useState(0)
+  const [websiteOpen, setWebsiteOpen] = useState(false)
   const own = seedsFor(state.base)
   const inUse = effectiveSeeds(state, own)
   const isStatus = (tone: string): tone is (typeof STATUS)[number] => (STATUS as readonly string[]).includes(tone)
@@ -79,8 +83,8 @@ export default function RailTheme({ state, update, onBase, pickerRev }: {
   const colorField = (tone: keyof ThemeState['seeds'], label: string) => (
     <ColorPicker key={pickerKey(tone)} size="medium" layout="bare" label={label} value={pickerValue(tone)} onChange={(hex: string) => setSeed(tone, hex.slice(0, 7))} />
   )
-  const picker = (tone: keyof ThemeState['seeds'], label: string) => (
-    <Field key={tone} label={label}>{colorField(tone, label)}</Field>
+  const picker = (tone: keyof ThemeState['seeds'], label: string, action?: any) => (
+    <Field key={tone} label={label} action={action}>{colorField(tone, label)}</Field>
   )
 
   return (
@@ -92,7 +96,11 @@ export default function RailTheme({ state, update, onBase, pickerRev }: {
             onStateChange={(_e: unknown, d: { next: string | null }) => d.next && d.next !== state.base && onBase(d.next as Base)} />
         </div>
         {/* The brand is the seed the colors below follow, so it belongs with the theme. */}
-        {picker('brand', 'Brand color')}
+        {/* Reading a website needs the dev server's headless browser; the deployed docs are static. */}
+        {picker('brand', 'Brand color', import.meta.env.DEV && (
+          <Button priority="quaternary" size="small" paddingless onClick={() => setWebsiteOpen(true)}>Pick from website</Button>
+        ))}
+        {import.meta.env.DEV && <FromWebsite state={state} open={websiteOpen} onOpenChange={setWebsiteOpen} onApply={onWebsite} />}
       </Section>
 
       <Section title="Colors">
