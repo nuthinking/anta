@@ -13,10 +13,10 @@ Background numbers describe a lightness scale. Give surfaces meaningful names in
 | Token | Default light | Default dark | Reference light | Reference dark |
 | --- | --- | --- | --- | --- |
 | `--bg-1` | `oklch(from var(--anta-seed-neutral) 1 0 h)` | `oklch(from var(--anta-seed-neutral) 0 0 h)` | `#ffffff` | `#000000` |
-| `--bg-2` | `oklch(from var(--anta-seed-neutral) 0.985 0.002 h)` | `oklch(from var(--anta-seed-neutral) 0.16 0.002 h)` | `#fbfafb` | `#0e0d0f` |
-| `--bg-3` | `oklch(from var(--anta-seed-neutral) 0.97 0.004 h)` | `oklch(from var(--anta-seed-neutral) 0.177 0.005 h)` | `#f6f4f6` | `#121014` |
-| `--bg-4` | `oklch(from var(--anta-seed-neutral) 0.954 0.004 h)` | `oklch(from var(--anta-seed-neutral) 0.191 0.006 h)` | `#f1eff1` | `#161316` |
-| `--bg-5` | `oklch(from var(--anta-seed-neutral) 0.935 0.006 h)` | `oklch(from var(--anta-seed-neutral) 0.2 0.009 h)` | `#ece9ec` | `#1a171b` |
+| `--bg-2` | `oklch(from var(--anta-seed-neutral) 0.985 min(c, 0.002) h)` | `oklch(from var(--anta-seed-neutral) 0.16 min(c, 0.002) h)` | `#fbfafb` | `#0e0d0f` |
+| `--bg-3` | `oklch(from var(--anta-seed-neutral) 0.97 min(c, 0.004) h)` | `oklch(from var(--anta-seed-neutral) 0.177 min(c, 0.005) h)` | `#f6f4f6` | `#121014` |
+| `--bg-4` | `oklch(from var(--anta-seed-neutral) 0.954 min(c, 0.004) h)` | `oklch(from var(--anta-seed-neutral) 0.191 min(c, 0.006) h)` | `#f1eff1` | `#161316` |
+| `--bg-5` | `oklch(from var(--anta-seed-neutral) 0.935 min(c, 0.006) h)` | `oklch(from var(--anta-seed-neutral) 0.2 min(c, 0.009) h)` | `#ece9ec` | `#1a171b` |
 | `--bg-2-brand` | `oklch(from var(--anta-seed-brand) 0.99 min(c, 0.004) h)` | `oklch(from var(--anta-seed-brand) 0.13 min(c, 0.02) h)` | `#fcfcfe` | `#08060e` |
 | `--bg-3-brand` | `oklch(from var(--anta-seed-brand) 0.972 min(c, 0.011) h)` | `oklch(from var(--anta-seed-brand) 0.17 min(c, 0.035) h)` | `#f7f6fd` | `#0f0c1d` |
 | `--bg-4-brand` | `oklch(from var(--anta-seed-brand) 0.955 min(c, 0.02) h)` | `oklch(from var(--anta-seed-brand) 0.185 min(c, 0.05) h)` | `#efeefc` | `#130f24` |
@@ -56,8 +56,8 @@ Links use `--link-color` at rest and `--link-color-hover` on hover. Both tokens 
 
 | Token | Default light | Default dark | Reference light | Reference dark |
 | --- | --- | --- | --- | --- |
-| `--text-1` | `oklch(from var(--anta-seed-neutral) 0.1 0.01 h)` | `oklch(from var(--anta-seed-neutral) 0.94 0.008 h)` | `#050306` | `#ece9ec` |
-| `--text-2` | `oklch(from var(--anta-seed-neutral) 0.3 0.015 h)` | `oklch(from var(--anta-seed-neutral) 0.8 0.015 h)` | `#302b31` | `#c1b9c1` |
+| `--text-1` | `oklch(from var(--anta-seed-neutral) 0.1 min(c, 0.01) h)` | `oklch(from var(--anta-seed-neutral) 0.94 min(c, 0.008) h)` | `#050306` | `#ece9ec` |
+| `--text-2` | `oklch(from var(--anta-seed-neutral) 0.3 min(c, 0.015) h)` | `oklch(from var(--anta-seed-neutral) 0.8 min(c, 0.015) h)` | `#302b31` | `#c1b9c1` |
 | `--text-3` | `color-mix(in oklch, var(--text-2) 82%, transparent)` | `color-mix(in oklch, var(--text-2) 80%, transparent)` | `#635b65` | `#9f99a1` |
 | `--text-4` | `color-mix(in oklch, var(--text-2) 66%, transparent)` | `color-mix(in oklch, var(--text-2) 62%, transparent)` | `#7a737c` | `#7c737c` |
 | `--text-5` | `color-mix(in oklch, var(--text-2) 40%, transparent)` | `color-mix(in oklch, var(--text-2) 40%, transparent)` | `#9f99a1` | `#635b65` |
@@ -104,11 +104,11 @@ Use border tokens according to the surface and the separation it needs:
 
 | Token | Default light | Default dark | Reference light | Reference dark |
 | --- | --- | --- | --- | --- |
-| `--border-1` | `oklch(from var(--anta-seed-neutral) 0.67 0.008 h)` | `oklch(from var(--anta-seed-neutral) 0.52 0.008 h)` | `#938d96` | `hsl(288deg 5.21% 42%)` |
-| `--border-2` | `oklch(from var(--anta-seed-neutral) 0.8 0.008 h)` | `oklch(from var(--anta-seed-neutral) 0.41 0.008 h)` | `#c1b9c1` | `hsl(282deg 7.04% 28%)` |
-| `--border-3` | `oklch(from var(--anta-seed-neutral) 0.86 0.008 h)` | `oklch(from var(--anta-seed-neutral) 0.33 0.008 h)` | `#d4ced4` | `hsl(277.5deg 6.56% 20%)` |
-| `--border-4` | `oklch(from var(--anta-seed-neutral) 0.9 0.008 h)` | `oklch(from var(--anta-seed-neutral) 0.26 0.008 h)` | `#e0dce0` | `hsl(290deg 6.52% 14%)` |
-| `--border-5` | `oklch(from var(--anta-seed-neutral) 0.935 0.008 h)` | `oklch(from var(--anta-seed-neutral) 0.21 0.008 h)` | `#ece9ec` | `hsl(285deg 7.14% 10%)` |
+| `--border-1` | `oklch(from var(--anta-seed-neutral) 0.67 min(c, 0.008) h)` | `oklch(from var(--anta-seed-neutral) 0.52 min(c, 0.008) h)` | `#938d96` | `hsl(288deg 5.21% 42%)` |
+| `--border-2` | `oklch(from var(--anta-seed-neutral) 0.8 min(c, 0.008) h)` | `oklch(from var(--anta-seed-neutral) 0.41 min(c, 0.008) h)` | `#c1b9c1` | `hsl(282deg 7.04% 28%)` |
+| `--border-3` | `oklch(from var(--anta-seed-neutral) 0.86 min(c, 0.008) h)` | `oklch(from var(--anta-seed-neutral) 0.33 min(c, 0.008) h)` | `#d4ced4` | `hsl(277.5deg 6.56% 20%)` |
+| `--border-4` | `oklch(from var(--anta-seed-neutral) 0.9 min(c, 0.008) h)` | `oklch(from var(--anta-seed-neutral) 0.26 min(c, 0.008) h)` | `#e0dce0` | `hsl(290deg 6.52% 14%)` |
+| `--border-5` | `oklch(from var(--anta-seed-neutral) 0.935 min(c, 0.008) h)` | `oklch(from var(--anta-seed-neutral) 0.21 min(c, 0.008) h)` | `#ece9ec` | `hsl(285deg 7.14% 10%)` |
 | `--border-1-brand` | `oklch(from var(--anta-seed-brand) 0.67 min(c, 0.13) h)` | `oklch(from var(--anta-seed-brand) 0.52 min(c, 0.15) h)` | `#9081df` | `hsl(250.08deg 59.8% 58%)` |
 | `--border-2-brand` | `oklch(from var(--anta-seed-brand) 0.8 min(c, 0.09) h)` | `oklch(from var(--anta-seed-brand) 0.41 min(c, 0.12) h)` | `#bcb1f1` | `hsl(250deg 50% 42%)` |
 | `--border-3-brand` | `oklch(from var(--anta-seed-brand) 0.86 min(c, 0.055) h)` | `oklch(from var(--anta-seed-brand) 0.33 min(c, 0.09) h)` | `#d2cbf6` | `hsl(252.63deg 47.74% 30%)` |
