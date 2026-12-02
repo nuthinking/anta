@@ -184,6 +184,13 @@ out of it — its text is non-selectable and the whole surface navigates.
 Set `target` / `rel` for a new-tab link (`target="_blank" rel="noopener"`), or
 `aria-label` to override the derived link name.
 
+## Accessible name
+
+Pass `aria-label` or `aria-labelledby` to a card that is not a link and Card adds
+`role="group"`, so screen readers announce the name as they enter it. Pass `role`
+to choose another, such as `region` for a landmark. In raw HTML, add the role
+yourself.
+
 ## Selected
 
 `selected` draws an inset ring in the tone color — for choice cards, plan pickers,
