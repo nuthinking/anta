@@ -402,16 +402,13 @@ package changes.
   in `@layer anta.theme`.
 - **The preview** is `/theme-preview/` (`ThemeScreens.tsx`) in an iframe, driven
   by `anta-theme-preview` messages carrying the theme, mode, CSS, and view. User
-  CSS is applied only inside that iframe. The Screens view shows three app
-  screens in one column (Dashboard, Runs, New run); the other view is
-  `ThemeCatalog.tsx`, every component in its tones, priorities and states. The
-  preview fills the page's width; below 640px a screen keeps that width and
-  zooms out.
-- **Charts take their colors as values.** `@antadesign/plot` draws on a canvas,
-  so `ThemeChart.tsx` reads the theme's resolved colors and passes them in,
-  each as an explicit light and dark pair (Plot adapts a single value for dark
-  mode itself). Plot measures in on-screen pixels, so a chart sits in a box that
-  undoes the screen's CSS zoom and scales its own text and margins.
+  CSS is applied only inside that iframe. The Screens view (`ThemeBoard.tsx`)
+  is a grid of app cards, each at its natural width: two columns from 900px,
+  stacked below that. The other view is `ThemeCatalog.tsx`, every component in
+  its tones, priorities and states. The preview fills the page's width; below
+  640px it keeps that width and zooms out.
+- **The preview has no charts.** `@antadesign/plot` does not follow the theme
+  yet, so data shows as numbers, Progress bars, and Tags.
 - **Style follows the Playground**: bordered `--bg-pane` boxes with uppercase
   header strips, divided sections, and a form built from Anta components,
   each label above its control. Wireframes set structure only.

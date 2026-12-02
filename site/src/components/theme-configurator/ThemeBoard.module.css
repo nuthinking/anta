@@ -1,0 +1,120 @@
+/* Exploration A: cards on the preview's background, at their natural widths. */
+.frame {
+  container-type: inline-size;
+}
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@container (min-width: 900px) {
+  .board {
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  }
+}
+/* Stacked: the form and notifications sit side by side so the form keeps its width. */
+@container (min-width: 600px) and (max-width: 899.98px) {
+  .side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+.main {
+  container-type: inline-size;
+}
+.main,
+.side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@container (min-width: 600px) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.card {
+  --card-padding: 24px;
+  min-width: 0;
+}
+.stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.titles {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.search {
+  flex: 1 1 160px;
+}
+.scope {
+  flex: 0 1 170px;
+}
+/* Inline layout, so the parts share one text baseline. */
+.figure > * + * {
+  margin-inline-start: 8px;
+}
+/* An inline-block that clips takes its bottom edge as its baseline, so the
+   pill, at the bottom of its line, sits on the text baseline. It drops 1px
+   more: its filled background otherwise makes it look raised. */
+.delta {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: -1px;
+}
+.delta > a-tag {
+  vertical-align: bottom;
+}
+.figureValue {
+  font-size: var(--font-size-heading-1);
+  line-height: var(--line-height-heading-1);
+  font-weight: 600;
+  color: var(--text-1);
+}
+.split {
+  display: grid;
+}
+.splitRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 6px;
+  border-top: 1px solid var(--border-5);
+}
+.pairFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+/* The action stays beside the message, which wraps instead. With no close
+   control, the end inset matches the start. */
+.notice {
+  flex-wrap: nowrap;
+  padding-inline-end: 16px;
+}
+.notice > a-banner-message {
+  flex: 1;
+  min-width: 0;
+}

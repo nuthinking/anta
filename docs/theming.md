@@ -232,6 +232,6 @@ unlayered CSS overrides them without `!important`.
 ## Theme configurator
 
 Start from Default, Antune, or Antithesis, then set a brand color and a few
-controls. Three app screens update as you go. View CSS gives you a theme file to
+controls. A grid of app cards updates as you go. View CSS gives you a theme file to
 load after Anta's styles. A theme built on Antune or Antithesis is the complete
 theme file, so load it instead of the shipped one.
