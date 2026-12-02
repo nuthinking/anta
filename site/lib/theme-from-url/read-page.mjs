@@ -57,7 +57,9 @@ function collect() {
   // Normalize any CSS color (rgb, oklch, named) to #rrggbb, or null when transparent or invalid.
   const hex = (value) => {
     if (!value || value === 'transparent') return null
-    const alpha = /rgba?\([^)]*,\s*([\d.]+)\)|\/\s*([\d.]+%?)\s*\)/.exec(value)
+    // Alpha is the fourth value of rgba(r, g, b, a), or follows a slash: rgb(r g b / a), oklch(l c h / a).
+    // rgb(r, g, b) has none: its last value is blue.
+    const alpha = /^rgba\((?:[^,)]*,){3}\s*([\d.]+%?)\s*\)$|\/\s*([\d.]+%?)\s*\)$/.exec(value.trim())
     if (alpha) {
       const a = alpha[1] ?? alpha[2]
       if (parseFloat(a) / (a.endsWith('%') ? 100 : 1) < 0.5) return null
@@ -84,11 +86,39 @@ function collect() {
 
   const body = document.body
   const bodyStyle = getComputedStyle(body)
-  const buttons = sample('button, [role="button"], input[type="submit"], a[class*="btn" i], a[class*="button" i]', 40).map((el) => {
-    const cs = getComputedStyle(el)
+  // A button's fill can sit on the element, on its ::before or ::after (Duolingo),
+  // or on a child that covers most of it (Spotify). Returns the fill and its corner radius.
+  const fillOf = (el, r) => {
+    const own = getComputedStyle(el)
+    const color = hex(own.backgroundColor)
+    if (color) return { color, radius: parseFloat(own.borderTopLeftRadius) || 0 }
+    for (const pseudo of ['::before', '::after']) {
+      const ps = getComputedStyle(el, pseudo)
+      const c = ps.content !== 'none' && ps.display !== 'none' ? hex(ps.backgroundColor) : null
+      if (c) return { color: c, radius: parseFloat(ps.borderTopLeftRadius) || 0 }
+    }
+    for (const child of [...el.querySelectorAll('*')].slice(0, 20)) {
+      const cr = child.getBoundingClientRect()
+      if (cr.width * cr.height < r.width * r.height * 0.6) continue
+      const cs = getComputedStyle(child)
+      const c = hex(cs.backgroundColor)
+      if (c) return { color: c, radius: parseFloat(cs.borderTopLeftRadius) || 0 }
+    }
+    return null
+  }
+  // Anything clickable of button size with a fill or a border counts, whatever its
+  // class names: many sites style plain links as their main buttons (Notion).
+  // Clickables with neither are links, read below.
+  const buttons = sample('button, [role="button"], input[type="submit"], input[type="button"], a', 400).flatMap((el) => {
     const r = el.getBoundingClientRect()
-    return { bg: hex(cs.backgroundColor), fg: hex(cs.color), border: hex(cs.borderTopColor), borderWidth: parseFloat(cs.borderTopWidth) || 0, radius: parseFloat(cs.borderTopLeftRadius) || 0, height: r.height, area: r.width * r.height, top: r.top }
-  })
+    if (r.height < 20 || r.height > 88 || r.width < 40 || r.width > 480) return []
+    const cs = getComputedStyle(el)
+    const fill = fillOf(el, r)
+    const borderWidth = parseFloat(cs.borderTopWidth) || 0
+    const border = borderWidth >= 1 ? hex(cs.borderTopColor) : null
+    if (!fill && !border) return []
+    return [{ bg: fill?.color ?? null, fg: hex(cs.color), border, borderWidth, radius: fill ? fill.radius : parseFloat(cs.borderTopLeftRadius) || 0, height: r.height, area: r.width * r.height, top: r.top }]
+  }).slice(0, 40)
   const links = sample('main a, article a, p a, nav a, a', 60).map((el) => hex(getComputedStyle(el).color)).filter(Boolean)
   const inputs = sample('input[type="text"], input[type="email"], input[type="search"], input:not([type]), textarea, select', 10).map((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0)
 
@@ -101,15 +131,25 @@ function collect() {
     if (r.top > innerHeight * 2) continue
     surfaces.push({ color: c, area: r.width * r.height })
   }
-  // Logo and header icon colors: fills and strokes of SVG shapes near the top.
+  // Logo and header icon colors: fills and strokes of visible SVGs in the page's
+  // top band. Lower down, a `nav` is often part of a product screenshot drawn in
+  // HTML (Linear), whose icons are not the brand. Each SVG gives each of its
+  // colors once, so an icon of many shapes counts no more than a simple one.
   const logo = []
-  for (const el of document.querySelectorAll('header svg *, nav svg *, [class*="logo" i] svg *, svg[class*="logo" i] *, a[href="/"] svg *')) {
+  const svgs = new Set([...document.querySelectorAll('header svg, nav svg, [class*="logo" i] svg, svg[class*="logo" i], a[href="/"] svg')])
+  for (const svg of svgs) {
     if (logo.length >= 60) break
-    const cs = getComputedStyle(el)
-    for (const value of [cs.fill, cs.stroke]) {
-      const c = value && value !== 'none' ? hex(value) : null
-      if (c) logo.push(c)
+    const r = svg.getBoundingClientRect()
+    if (r.width < 8 || r.height < 8 || r.top > 160) continue
+    const colors = new Set()
+    for (const el of [svg, ...svg.querySelectorAll('*')]) {
+      const cs = getComputedStyle(el)
+      for (const value of [cs.fill, cs.stroke]) {
+        const c = value && value !== 'none' ? hex(value) : null
+        if (c) colors.add(c)
+      }
     }
+    logo.push(...colors)
   }
 
   // Custom properties declared on :root in readable stylesheets, with brand-like or status-like names.

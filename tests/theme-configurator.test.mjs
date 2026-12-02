@@ -219,3 +219,13 @@ test('website readings give three ranked brand colors and control suggestions', 
   const pills = suggest({ ...readings, buttons: [{ ...readings.buttons[0], radius: 18 }] })
   assert.equal(pills.corners.level, 2)
 })
+
+test('unstyled links and status-named variables are not brand evidence', async () => {
+  const { rankBrands } = await import('../site/src/components/theme-configurator/suggest.ts')
+  const empty = { themeColor: null, background: '#ffffff', text: '#000000', fontFamily: 'Arial', fontSize: 16, buttons: [], surfaces: [], logo: [], links: [], inputRadii: [], vars: {} }
+  // The browser's default link colors say nothing about the brand.
+  assert.deepEqual(rankBrands({ ...empty, links: ['#0000ee', '#0000ee', '#551a8b', '#0b6bcb'] }).map((b) => b.hex), ['#0b6bcb'])
+  // A "primary" error color is a status color.
+  const vars = { '--text-primary-error-hover': '#a3150f', '--bg-primary-core': '#ff385c' }
+  assert.deepEqual(rankBrands({ ...empty, vars }).map((b) => b.hex), ['#ff385c'])
+})

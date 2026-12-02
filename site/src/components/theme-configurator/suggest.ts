@@ -40,6 +40,10 @@ export interface Suggestions {
 
 /** Colorful enough to be a brand or status color. */
 const CHROMATIC = 0.06
+/** The browser's default link colors: an unstyled link says nothing about the brand. */
+const BROWSER_DEFAULTS = new Set(['#0000ee', '#551a8b'])
+/** Names of status colors in a site's CSS variables. */
+const STATUS_NAME = /(success|warning|danger|error|critical|info|invalid|negative|positive)/i
 const chroma = (hex: string) => hexToOklch(hex).c
 
 /** The first family in a font-family list, unquoted. */
@@ -84,7 +88,7 @@ const distance = (a: string, b: string) => {
 export function rankBrands(r: Readings, limit = 3): BrandCandidate[] {
   const evidence: { hex: string; score: number; source: BrandSource }[] = []
   const spread = (source: BrandSource, entries: [string, number][]) => {
-    const usable = entries.filter(([hex, w]) => w > 0 && chroma(hex) >= CHROMATIC)
+    const usable = entries.filter(([hex, w]) => w > 0 && chroma(hex) >= CHROMATIC && !BROWSER_DEFAULTS.has(hex))
     const total = usable.reduce((sum, [, w]) => sum + w, 0)
     for (const [hex, w] of usable) evidence.push({ hex, score: (BRAND_SOURCES[source].weight * w) / total, source })
   }
@@ -93,7 +97,8 @@ export function rankBrands(r: Readings, limit = 3): BrandCandidate[] {
     const color = b.bg && chroma(b.bg) >= CHROMATIC ? b.bg : b.borderWidth >= 1 && b.border ? b.border : null
     return color ? [[color, Math.sqrt(b.area) * (b.top < 800 ? 2 : 1)] as [string, number]] : []
   }))
-  spread('vars', Object.entries(r.vars).filter(([name]) => /(brand|primary|accent)/i.test(name)).map(([name, hex]) => [hex, /(brand|primary)/i.test(name) ? 2 : 1]))
+  // `--text-primary-error-hover` is an error color, not the brand: status words win over brand words.
+  spread('vars', Object.entries(r.vars).filter(([name]) => /(brand|primary|accent)/i.test(name) && !STATUS_NAME.test(name)).map(([name, hex]) => [hex, /(brand|primary)/i.test(name) ? 2 : 1]))
   if (r.themeColor) spread('themeColor', [[r.themeColor, 1]])
   spread('logo', r.logo.map((hex) => [hex, 1]))
   spread('surfaces', r.surfaces.map((s) => [s.color, Math.sqrt(s.area)]))
