@@ -3,8 +3,8 @@
   align-content: start;
   gap: 16px;
   padding: 16px;
-  /* Room for the configurator's floating layout and color-mode controls. */
-  padding-top: 52px;
+  /* Room for the configurator's floating controls, which center in it. */
+  padding-top: 48px;
   box-sizing: border-box;
   background: var(--bg-2);
   color: var(--text-2);

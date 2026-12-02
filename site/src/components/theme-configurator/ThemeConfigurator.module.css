@@ -62,15 +62,17 @@
 
 /* Two floating buttons over the preview: view, then color mode.
    The preview page reserves room for them above the first row of screens.
-   The markup scopes the toolbar to the preview's color mode. */
+   The markup scopes the toolbar to the preview's color mode. The buttons'
+   own padding spaces them, and the last label ends at the preview's 16px
+   inset (6px plus the button's 10px end padding). The 24px buttons sit
+   centered in the preview's 48px top padding. */
 .toolbar {
   position: absolute;
-  top: 10px;
-  right: 12px;
+  top: 12px;
+  right: 6px;
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 4px;
 }
 /* Anta ships no grid icon (table-2 reads as a table), so the configurator
    adds Lucide's layout-grid in the same 24px, 2px-stroke encoding. */
