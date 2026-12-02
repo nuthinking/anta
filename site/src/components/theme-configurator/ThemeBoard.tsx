@@ -17,11 +17,12 @@ const RUNS = [
 
 const count = (n: number) => <Tag size="small">{String(n)}</Tag>
 
+/** Card has no header slot for actions, so cards with actions build their own header in Card's title font. */
 function CardHead({ title, subtitle, children }: { title: string; subtitle?: string; children?: any }) {
   return (
     <div className={styles.head}>
       <div className={styles.titles}>
-        <Title level={3}>{title}</Title>
+        <Title level={3} font="sans-serif">{title}</Title>
         {subtitle && <Text size="small" priority="tertiary">{subtitle}</Text>}
       </div>
       {children}
@@ -52,24 +53,28 @@ function Runs() {
           <span className={screens.grow} />
           <Button size="small" priority="quaternary" icon="more" aria-label="More actions" />
         </div>
-        <div className={screens.table} role="table" aria-label="Recent test runs">
-          <div className={`${screens.runRow} ${screens.runHead}`} role="row">
-            <Checkbox aria-label="Select all runs" tone="brand" />
-            <Text size="small" priority="tertiary">Run</Text>
-            <Text size="small" priority="tertiary">Scope</Text>
-            <Text size="small" priority="tertiary">Status</Text>
-            <Text size="small" priority="tertiary">Time</Text>
-          </div>
-          {RUNS.map(([name, ref, tone, status, icon, time], i) => (
-            <div key={name} className={i === 0 ? `${screens.runRow} ${screens.selectedRow}` : screens.runRow} role="row">
-              <Checkbox aria-label={`Select ${name}`} tone="brand" defaultChecked={i === 0} />
-              <div className={screens.grow}><Text>{name}</Text><Text size="small" priority="tertiary">{ref}</Text></div>
-              <span><Tag>Network</Tag></span>
-              <span><Tag tone={tone} icon={icon}>{status}</Tag></span>
-              <Text size="small">{time}</Text>
-            </div>
-          ))}
-        </div>
+        <table className={screens.table} aria-label="Recent test runs">
+          <thead>
+            <tr>
+              <th className={screens.check}><Checkbox aria-label="Select all runs" tone="brand" /></th>
+              <th>Run</th>
+              <th>Scope</th>
+              <th>Status</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {RUNS.map(([name, ref, tone, status, icon, time], i) => (
+              <tr key={name} className={i === 0 ? screens.selected : undefined}>
+                <td className={screens.check}><Checkbox aria-label={`Select ${name}`} tone="brand" defaultChecked={i === 0} /></td>
+                <td><Text>{name}</Text><Text size="small" priority="tertiary">{ref}</Text></td>
+                <td><Tag>Network</Tag></td>
+                <td><Tag tone={tone} icon={icon}>{status}</Tag></td>
+                <td><Text size="small">{time}</Text></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <div className={screens.header}>
           <Text size="small" priority="tertiary">Showing 4 of 128 runs</Text>
           <Button size="small" tone="brand" priority="tertiary">View all runs</Button>
@@ -105,9 +110,8 @@ function Usage() {
 
 function Live() {
   return (
-    <Card className={styles.card}>
+    <Card className={styles.card} size="large" header="Checkout resilience" subtitle="Run #1842 · Started at 10:24">
       <div className={styles.stack}>
-        <CardHead title="Checkout resilience" subtitle="Run #1842 · Started at 10:24" />
         <Steps label="Run phases" tone="brand" orientation="vertical" defaultValue="explore" options={[
           { value: 'build', label: 'Build', hint: 'Done in 4 min', state: 'completed' },
           { value: 'explore', label: 'Explore', hint: '1,204 of 1,800 timelines', state: 'loading' },
@@ -121,9 +125,8 @@ function Live() {
 
 function NewRun() {
   return (
-    <Card className={styles.card}>
+    <Card className={styles.card} size="large" header="Create a test run" subtitle="Choose what to test and when to start">
       <div className={styles.stack}>
-        <CardHead title="Create a test run" subtitle="Choose what to test and when to start" />
         <Input label="Run name" defaultValue="Checkout resilience" />
         <Select label="Test launcher" defaultValue="async" options={[{ value: 'async', label: 'Async platform' }, { value: 'sync', label: 'Sync platform' }]} />
         <Input label="Webhook URL" defaultValue="http://hooks.acme" status="critical" hint="Use an https:// address." />
@@ -148,9 +151,8 @@ function NewRun() {
 
 function Notifications() {
   return (
-    <Card className={styles.card}>
+    <Card className={styles.card} size="large" header="Notifications">
       <div className={styles.stack}>
-        <CardHead title="Notifications" />
         <Switch label="Failed runs" hint="Email me when a property fails" labelPosition="start" defaultChecked tone="brand" />
         <Switch label="Weekly digest" hint="Core hours and pass rate, every Monday" labelPosition="start" tone="brand" />
         <Checkbox label="Only runs I started" defaultChecked tone="brand" />

@@ -47,16 +47,21 @@ function Dashboard() {
         <Select size="small" aria-label="Scope" defaultValue="network" options={[{ value: 'network', label: 'Scope: Network' }, { value: 'storage', label: 'Scope: Storage' }]} />
         <Checkbox tone="brand" defaultChecked>Only mine</Checkbox>
       </div>
-      <div className={styles.table}>
-        {recent.map(([name, ref, time, tone, status]) => (
-          <div key={name} className={styles.tableRow}>
-            <div className={styles.grow}><Text>{name}</Text></div>
-            <Text size="small" priority="tertiary">{ref}</Text>
-            <Text size="small" priority="tertiary">{time}</Text>
-            <Tag tone={tone}>{status}</Tag>
-          </div>
-        ))}
-      </div>
+      <table className={styles.table} aria-label="Recent runs">
+        <thead>
+          <tr><th>Run</th><th>Ref</th><th>Duration</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {recent.map(([name, ref, time, tone, status]) => (
+            <tr key={name}>
+              <td><Text>{name}</Text></td>
+              <td><Text size="small" priority="tertiary">{ref}</Text></td>
+              <td><Text size="small" priority="tertiary">{time}</Text></td>
+              <td><Tag tone={tone}>{status}</Tag></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </main>
   )
 }

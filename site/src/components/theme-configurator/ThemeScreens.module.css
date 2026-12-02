@@ -3,8 +3,8 @@
   align-content: start;
   gap: 16px;
   padding: 16px;
-  /* Room for the configurator's floating layout and color-mode controls. */
-  padding-top: 52px;
+  /* Room for the configurator's floating controls, which center in it. */
+  padding-top: 48px;
   box-sizing: border-box;
   background: var(--bg-2);
   color: var(--text-2);
@@ -79,38 +79,28 @@
   align-items: center;
   gap: 12px;
 }
+/* Native tables keep Anta's reset rows. The frame matches Card's border;
+   separate borders let the corners round. */
 .table {
-  display: grid;
-  border: 1px solid var(--border-5);
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--border-4);
   border-radius: 8px;
   overflow: hidden;
 }
-.tableRow,
-.selectedRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border-5);
-}
-.selectedRow {
-  background: var(--bg-3-brand);
-}
-/* Runs table: checkbox, name, scope, status, time. */
-.runRow {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) 96px 112px 64px;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--border-5);
-}
-.runRow:last-child,
-.tableRow:last-child {
-  border-bottom: 0;
-}
-.runHead {
+.table thead th {
   background: var(--bg-2);
+}
+.table :is(th, td) {
+  vertical-align: middle;
+}
+/* Shrinks the checkbox column to its content. */
+.check {
+  width: 1px;
+}
+.selected {
+  background: var(--bg-3-brand);
 }
 .filters {
   display: grid;
