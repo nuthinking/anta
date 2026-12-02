@@ -1,6 +1,7 @@
 /**
  * Read-only CSS with syntax colors. Shiki loads on first use, with the themes
- * the Playground uses; until then the code shows as plain text.
+ * the Playground uses; until then, or if it fails to load, the code shows as
+ * plain text. A failed load is tried again next time.
  */
 import { useEffect, useState } from 'preact/hooks'
 import styles from './ThemeConfigurator.module.css'
@@ -21,6 +22,9 @@ function loadHighlighter() {
       engine: engine.createJavaScriptRegexEngine(),
     })
     return (code: string) => shiki.codeToHtml(code, { lang: 'css', themes: { light: 'github-light', dark: 'tokyo-night' }, defaultColor: false })
+  })
+  highlighter.catch(() => {
+    highlighter = undefined
   })
   return highlighter
 }

@@ -383,17 +383,17 @@ The "Theme configurator" disclosure on `/theming/` lives in
 `src/components/theme-configurator/`. It only generates CSS and never requires
 package changes.
 
-- **A theme built on Default is mostly seeds.** Anta derives every color from
-  its seeds, so `generate.ts` writes the seeds that changed, the type tokens,
-  and the corner rules. There are no per-component color
-  lines and no fine-tuning.
-- **`templates.ts` reads `tokens.css`** (through Vite `?raw` in `sources.ts`,
-  from disk in tests) for the neutral tokens and the font sizes, and throws
-  when they change shape. Do not rebuild it on `theming-lab-formulas.ts`; that
-  file only approximates the shipped formulas.
+- **A theme built on Default is seeds plus type and corners.** Anta derives
+  every color from its seeds, so `generate.ts` writes the seeds that changed,
+  the type tokens, and the corner rules. There are no per-component color lines
+  and no fine-tuning.
+- **`templates.ts` reads the font sizes from `tokens.css`** (through Vite
+  `?raw` in `sources.ts`, from disk in tests), and throws when they change
+  shape.
 - **Neutral and Status follow the brand by default.** Tinted neutral turns
-  the base's neutral with the brand hue; Grey drops the chroma of the neutral
-  tokens. Status (`harmonizedStatus`) moves each status color at most 8° in hue
+  the base's neutral with the brand hue; Grey writes the base's neutral with no
+  chroma, which greys every neutral token and component because their chroma
+  is capped at the seed's. Status (`harmonizedStatus`) moves each status color at most 8° in hue
   and 15% in chroma toward the brand, relative to the base's own brand, so that
   brand reproduces the base exactly. The four Status pickers are always shown
   and hold the colors in use. The first status change overrides all four, and
@@ -413,8 +413,8 @@ package changes.
   mode itself). Plot measures in on-screen pixels, so a chart sits in a box that
   undoes the screen's CSS zoom and scales its own text and margins.
 - **Style follows the Playground**: bordered `--bg-pane` boxes with uppercase
-  header strips, divided sections, and a label-column form built from Anta
-  components. Wireframes set structure only.
+  header strips, divided sections, and a form built from Anta components,
+  each label above its control. Wireframes set structure only.
 - Antune and Antithesis set literal colors that seeds do not reach.
   `rederive.ts` rewrites those literals for new seeds: each takes its tone from
   its token or selector name, keeps its lightness, and follows its seed's hue

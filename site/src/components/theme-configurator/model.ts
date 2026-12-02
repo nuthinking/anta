@@ -65,7 +65,7 @@ const antaSeeds: SeedsFor = () => SEED
 const HEX = /^#[0-9a-f]{6}$/i
 const isLevel = (v: unknown): v is Level => v === 0 || v === 1 || v === 2
 
-/** Serialise the state for the URL, leaving out whatever matches the base's defaults. */
+/** Serialise the state as JSON for the URL's `theme` parameter, leaving out whatever matches the base's defaults. */
 export function encodeState(state: ThemeState, seedsFor: SeedsFor = antaSeeds): string {
   const d = defaultState()
   const own = seedsFor(state.base)
@@ -77,15 +77,15 @@ export function encodeState(state: ThemeState, seedsFor: SeedsFor = antaSeeds): 
   if (state.status !== d.status) out.status = state.status
   if (JSON.stringify(state.type) !== JSON.stringify(d.type)) out.type = state.type
   if (state.corners !== OWN_CORNERS[state.base]) out.corners = state.corners
-  return encodeURIComponent(JSON.stringify(out))
+  return JSON.stringify(out)
 }
 
 /** Parse `encodeState` output. Unknown or malformed fields fall back to defaults. */
-export function decodeState(hash: string, seedsFor: SeedsFor = antaSeeds): ThemeState {
+export function decodeState(json: string, seedsFor: SeedsFor = antaSeeds): ThemeState {
   const state = defaultState()
   let raw: any
   try {
-    raw = JSON.parse(decodeURIComponent(hash.replace(/^#/, '')))
+    raw = JSON.parse(json)
   } catch {
     return state
   }

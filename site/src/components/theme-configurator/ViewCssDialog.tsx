@@ -60,10 +60,11 @@ export default function ViewCssDialog({ open, onOpenChange, css, base, custom, p
     >
       <div className={styles.dialogBody}>
         <Text size="small" priority="tertiary">{summary}</Text>
-        <CodeView value={file} label="Theme CSS" maxHeight="50vh" />
+        {/* The dialog renders while closed, so the code is highlighted only when it opens. */}
+        {open && <CodeView value={file} label="Theme CSS" maxHeight="50vh" />}
         {previewFont && (
           <Text size="small" priority="tertiary">
-            The preview's typeface is not part of this file. <a href="#fonts-in-a-theme">Load your own fonts</a> or pick one under Font.
+            The preview's typeface is not part of this file. <a href="#fonts-in-a-theme" onClick={() => onOpenChange(false)}>Load your own fonts</a> or pick one under Font.
           </Text>
         )}
         {base === 'antithesis' && <LicenseNotice />}

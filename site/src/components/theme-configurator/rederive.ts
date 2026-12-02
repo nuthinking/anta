@@ -29,7 +29,10 @@ const MAX_CHROMA = 0.37
 
 const TONE_WORD = /\b(?:neutral|brand|info|success|warning|critical)\b|-(neutral|brand|info|success|warning|critical)\b/g
 const SEED_DECL = /^\s*--anta-seed-(neutral|brand|info|success|warning|critical)\s*$/
-const LITERAL = /#[0-9a-f]{8}\b|#[0-9a-f]{6}\b|#[0-9a-f]{3,4}\b|oklch\(\s*(\d*\.?\d+)(%?)\s+(\d*\.?\d+)\s+(\d*\.?\d+)\s*(\/\s*[^)]+)?\)/gi
+const OKLCH = /oklch\(\s*(\d*\.?\d+)(%?)\s+(\d*\.?\d+)\s+(\d*\.?\d+)\s*(\/\s*[^)]+)?\)/i
+/** `hsl(<hue>deg <s>% <l>%)`, the space-separated form Antune uses. */
+const HSL = /hsl\(\s*(\d*\.?\d+)(?:deg)?\s+(\d*\.?\d+)%\s+(\d*\.?\d+)%\s*(\/\s*[^)]+)?\)/i
+const LITERAL = new RegExp(`#[0-9a-f]{8}\\b|#[0-9a-f]{6}\\b|#[0-9a-f]{3,4}\\b|${OKLCH.source}|${HSL.source}`, 'gi')
 
 /** The theme's seeds: Anta's, with any `--anta-seed-*` the theme declares. */
 export function shippedSeeds(css: string): Record<Tone, string> {
@@ -52,6 +55,30 @@ function parseHex(hex: string): { color: Oklch; alpha: number } {
   if (h.length <= 4) h = [...h].map((ch) => ch + ch).join('')
   const alpha = h.length === 8 ? parseInt(h.slice(6), 16) / 255 : 1
   return { color: hexToOklch(`#${h.slice(0, 6)}`), alpha }
+}
+
+/** `#rrggbb` for an HSL color; `s` and `l` run 0 to 1. */
+function hslToHex(h: number, s: number, l: number): string {
+  const k = (n: number) => (n + h / 30) % 12
+  const a = s * Math.min(l, 1 - l)
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))
+  return `#${[f(0), f(8), f(4)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** `hsl()` text for a `#rrggbb` color, rounded as Antune writes it. */
+function hexToHsl(hex: string): string {
+  const n = parseInt(hex.slice(1, 7), 16)
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  const d = max - min
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1))
+  let h = 0
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  h = (h * 60 + 360) % 360
+  const r2 = (x: number) => String(+x.toFixed(2))
+  return `hsl(${r2(h)}deg ${r2(s * 100)}% ${r2(l * 100)}%)`
 }
 
 const hueDistance = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180)
@@ -83,13 +110,18 @@ export function rederive(css: string, from: Record<Tone, string>, to: Record<Ton
 
   const moveLiteral = (literal: string, context: Tone | null, focus: boolean): string => {
     const isHex = literal.startsWith('#')
+    const isHsl = /^hsl/i.test(literal)
     let color: Oklch
     let alpha = 1
     let alphaText = ''
     if (isHex) {
       ;({ color, alpha } = parseHex(literal))
+    } else if (isHsl) {
+      const m = HSL.exec(literal)!
+      color = hexToOklch(hslToHex(Number(m[1]), Number(m[2]) / 100, Number(m[3]) / 100))
+      alphaText = m[4] ? ` ${m[4].replace(/\s+/g, ' ').trim()}` : ''
     } else {
-      const m = /oklch\(\s*(\d*\.?\d+)(%?)\s+(\d*\.?\d+)\s+(\d*\.?\d+)\s*(\/\s*[^)]+)?\)/i.exec(literal)!
+      const m = OKLCH.exec(literal)!
       color = { l: Number(m[1]) / (m[2] ? 100 : 1), c: Number(m[3]), h: Number(m[4]) }
       alphaText = m[5] ? ` ${m[5].replace(/\s+/g, ' ').trim()}` : ''
     }
@@ -100,7 +132,9 @@ export function rederive(css: string, from: Record<Tone, string>, to: Record<Ton
     const next: Oklch = shift.grey
       ? { ...color, c: 0 }
       : { l: color.l, c: Math.min(MAX_CHROMA, color.c * shift.k), h: (color.h + shift.dh + 360) % 360 }
-    return isHex ? oklchToHex(next, alpha) : `oklch(${fmt(next.l)} ${fmt(next.c)} ${fmt(next.h)}${alphaText})`
+    if (isHex) return oklchToHex(next, alpha)
+    if (isHsl) return alphaText ? hexToHsl(oklchToHex(next)).replace(/\)$/, `${alphaText})`) : hexToHsl(oklchToHex(next))
+    return `oklch(${fmt(next.l)} ${fmt(next.c)} ${fmt(next.h)}${alphaText})`
   }
 
   // Walk the file: comments are copied through, selectors are stacked, and

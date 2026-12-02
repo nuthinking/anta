@@ -21,9 +21,10 @@ const STATUS = ['info', 'success', 'warning', 'critical'] as const
 const SITE_FONT: Record<Base, string> = { default: 'Default', antune: 'Antune font', antithesis: 'Antithesis font' }
 
 function Section({ title, children }: { title: string; children: any }) {
+  const id = `theme-section-${title.toLowerCase()}`
   return (
-    <section className={styles.section} aria-label={title}>
-      <h3 className={styles.sectionHeader}>{title}</h3>
+    <section className={styles.section} aria-labelledby={id}>
+      <h3 id={id} className={styles.sectionHeader}>{title}</h3>
       <div className={styles.form}>{children}</div>
     </section>
   )

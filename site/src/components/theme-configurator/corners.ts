@@ -2,8 +2,9 @@
  * The Corners control. It sets the radius hooks components expose, as the
  * Antithesis theme does, and skips any component with an explicit `round`
  * attribute. A base's own level writes nothing: Soft for Default and Antune,
- * Round for Antithesis, whose buttons and tabs are pills. On a base with its
- * own corner rules, Soft sends each hook back to Anta's value.
+ * Round for Antithesis, whose buttons and tabs are pills. On Antithesis, Soft
+ * and Square set only these hooks; its other 1–2px corners (Expander, Slider,
+ * the Checkbox box) stay as the theme sets them.
  *
  * Components without a hook or part for their radius (Tag, Checkbox, Radio,
  * Switch, Banner, Progress) keep their own corners.
@@ -29,7 +30,7 @@ export function cornerRules(level: Level, own: Level = 1): string[] {
   const r = PRESETS[level]
   const rules = [
     `${BUTTONS} {\n  --_radius: ${r.button};\n}`,
-    `a-input:not([round])::part(field),\na-input:not([round]):not(:defined)::after {\n  border-radius: ${r.field};\n}`,
+    `a-input:not([round])::part(field),\na-input:not([round]):not(:defined)::after,\na-input-time:not([round])::part(field) {\n  border-radius: ${r.field};\n}`,
     `a-card:not([round]) {\n  --card-radius: ${r.card};\n}`,
     `a-dialog:not([round]) {\n  --dialog-radius: ${r.dialog};\n}`,
     `a-menu:not([round], a-menu[round] a-menu) {\n  --menu-radius: ${r.menu};\n}`,

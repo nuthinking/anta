@@ -81,14 +81,18 @@ export default function ThemeConfigurator() {
     return () => observer.disconnect()
   }, [])
 
+  // A picker drag changes the state on every step, and Safari limits how often
+  // the URL may change, so the link is written once the state settles.
   useEffect(() => {
     if (!restored) return
-    const url = new URL(location.href)
-    // URLSearchParams encodes the value itself, so give it the plain JSON.
-    const encoded = decodeURIComponent(encodeState(state, seedsFor))
-    if (encoded === decodeURIComponent(encodeState(stateFor('default'), seedsFor))) url.searchParams.delete(PARAM)
-    else url.searchParams.set(PARAM, encoded)
-    history.replaceState(history.state, '', url)
+    const timer = setTimeout(() => {
+      const url = new URL(location.href)
+      const encoded = encodeState(state, seedsFor)
+      if (encoded === encodeState(stateFor('default'), seedsFor)) url.searchParams.delete(PARAM)
+      else url.searchParams.set(PARAM, encoded)
+      history.replaceState(history.state, '', url)
+    }, 300)
+    return () => clearTimeout(timer)
   }, [state, restored])
 
   const update = (fn: (s: ThemeState) => ThemeState) => setState(fn)

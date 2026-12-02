@@ -10,7 +10,7 @@ import { FONTS, OWN_CORNERS, defaultState, type ThemeState } from './model.ts'
 import { cornerRules } from './corners.ts'
 import { hexToOklch, oklchToHex } from './color.ts'
 import { rederive } from './rederive.ts'
-import { NEUTRAL_SEED_LINE, type Templates } from './templates.ts'
+import type { Templates } from './templates.ts'
 
 const fmt = (n: number) => String(+n.toFixed(4))
 
@@ -24,9 +24,12 @@ export function effectiveSeeds(state: ThemeState, own: Record<Tone, string> = de
   const seeds = { ...state.seeds }
   if (state.status === 'brand') for (const tone of STATUS_TONES) seeds[tone] = harmonizedStatus(own[tone], state.seeds.brand, own.brand)
   if (state.neutral === 'tinted') seeds.neutral = tintedNeutral(state.seeds.brand, own)
-  else if (state.neutral === 'grey') seeds.neutral = own.neutral
+  else if (state.neutral === 'grey') seeds.neutral = greyNeutral(own.neutral)
   return seeds
 }
+
+/** Below this chroma a brand is grey: its hue is rounding noise, so nothing follows it. */
+const GREY_BRAND = 0.005
 
 /** How far a status hue leans toward a brand: a quarter of the gap, at most 15°. */
 const lean = (statusHue: number, brandHue: number) => {
@@ -46,7 +49,8 @@ export function harmonizedStatus(status: string, brand: string, ownBrand: string
   const s = hexToOklch(status)
   const b = hexToOklch(brand)
   const o = hexToOklch(ownBrand)
-  const h = (s.h + clamp(lean(s.h, b.h) - lean(s.h, o.h), -8, 8) + 360) % 360
+  const turn = b.c < GREY_BRAND ? 0 : clamp(lean(s.h, b.h) - lean(s.h, o.h), -8, 8)
+  const h = (s.h + turn + 360) % 360
   const c = s.c * clamp(b.c / Math.max(o.c, 1e-4), 0.85, 1.15)
   const l = clamp(s.l + (b.l - o.l) / 2, 0.4, 0.75)
   return oklchToHex({ l, c, h })
@@ -55,14 +59,25 @@ export function harmonizedStatus(status: string, brand: string, ownBrand: string
 /**
  * Tinted keeps the base's own neutral, a low-chroma grey whose hue sits a
  * fixed step from the brand's, and turns its hue with the brand. The base's
- * brand therefore gives exactly the base's neutral.
+ * brand therefore gives exactly the base's neutral, and so does a grey brand,
+ * which has no hue to turn it by.
  */
 export function tintedNeutral(brand: string, own: Record<Tone, string> = defaultState().seeds): string {
-  if (brand.toLowerCase() === own.brand) return own.neutral
+  if (brand.toLowerCase() === own.brand || hexToOklch(brand).c < GREY_BRAND) return own.neutral
   const ownBrand = hexToOklch(own.brand)
   const ownNeutral = hexToOklch(own.neutral)
   const h = (hexToOklch(brand).h + ownNeutral.h - ownBrand.h + 360) % 360
   return `oklch(${fmt(ownNeutral.l)} ${fmt(ownNeutral.c)} ${fmt(h)})`
+}
+
+/**
+ * The base's neutral with no chroma. Every neutral formula caps its chroma at
+ * the seed's, so this turns the whole neutral scale grey. The hue is written
+ * out, because a grey hex has none and the formulas would read it as 0.
+ */
+export function greyNeutral(neutral: string): string {
+  const { l, h } = hexToOklch(neutral)
+  return `oklch(${fmt(l)} 0 ${fmt(h)})`
 }
 
 const TEXT_SIZE = [0.92, 1, 1.08] as const
@@ -78,13 +93,10 @@ function typeLines(t: Templates, state: ThemeState): string[] {
 
 const block = (selector: string, lines: string[]) => (lines.length ? `${selector} {\n${lines.map((l) => `  ${l}`).join('\n')}\n}` : '')
 
-/** A neutral token with its chroma dropped, for the Grey neutral. */
-const grey = (value: string) => value.replace(NEUTRAL_SEED_LINE, (_, l) => `oklch(from var(--anta-seed-neutral) ${l} 0 h)`)
-
 /**
  * The theme file for a theme built on Default. Empty when nothing differs.
  *
- * Seeds, role tokens and type tokens stay unlayered, as in `tokens.css` and
+ * Seeds and type tokens stay unlayered, as in `tokens.css` and
  * both shipped themes: a layered override of an unlayered token loses. The
  * file must load after `tokens.css`. Component rules go in `@layer anta.theme`.
  */
@@ -94,18 +106,11 @@ export function renderTheme(t: Templates, state: ThemeState): string {
 
   const rootLines = (Object.keys(seeds) as Tone[]).filter((k) => seeds[k] !== d0[k]).map((k) => `--anta-seed-${k}: ${seeds[k]};`)
   rootLines.push(...typeLines(t, state))
-  const darkLines: string[] = []
-  if (state.neutral === 'grey') {
-    for (const token of t.neutral) {
-      if (grey(token.light) !== token.light) rootLines.push(`${token.prop}: ${grey(token.light)};`)
-      if (grey(token.dark) !== token.dark) darkLines.push(`${token.prop}: ${grey(token.dark)};`)
-    }
-  }
 
   const layered: string[] = []
   layered.push(...cornerRules(state.corners, OWN_CORNERS[state.base]).map((b) => b.replace(/^/gm, '  ')))
 
-  const tokens = [block(':root, .light', rootLines), block('.dark', darkLines)].filter(Boolean)
+  const tokens = [block(':root, .light', rootLines)].filter(Boolean)
   const components = layered.filter(Boolean)
   if (!tokens.length && !components.length) return ''
   const parts = ['@layer base, anta, components, utilities;\n@layer anta.reset, anta.components, anta.theme;', ...tokens]
