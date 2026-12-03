@@ -123,7 +123,7 @@ export default function ChartColorsLab() {
       </Text>
 
       <div className={styles.controls}>
-        <div className={styles.brand}><ColorPicker label="Brand" layout="stacked" size="medium" value={brand} onChange={setBrand} defaultMode="oklch" /></div>
+        <div className={styles.brand}><ColorPicker label="Brand" layout="stacked" size="medium" swatches value={brand} onChange={setBrand} defaultMode="oklch" /></div>
         <Select
           className={styles.palette}
           label="Palette"
