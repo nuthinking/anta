@@ -195,14 +195,29 @@ components. These overrides can live in any application stylesheet:
 }
 ```
 
-Button, Checkbox, Radio, Switch, and Tag fills use a colored seed's own
-lightness and chroma. Their label or mark is white on a darker fill and dark on
-a lighter one. Toned text, backgrounds, and borders take the seed's hue and
-chroma at a fixed lightness, so they stay readable on the page.
+Toned text, backgrounds, and borders take the seed's hue and chroma at a fixed
+lightness, so they stay readable on the page.
 
 Neutral text, backgrounds, borders, and components take the neutral seed's hue
 and chroma up to a low cap, so a grey `--anta-seed-neutral` gives a grey
 interface.
+
+### Fill lightness limits
+
+Button, Checkbox, Radio, Switch, and Tag fills use a colored seed's own
+lightness and chroma, within limits that keep the fill visible on the page. In
+light mode, a fill's OKLCH lightness is at most 0.85, so a near-white seed still
+shows on a white page. In dark mode, it is at least 0.38, so a near-black seed
+still shows on a dark page. A seed within these limits is used unchanged. The
+limits are fixed; to change a fill's lightness, change the seed.
+
+The native checkbox draws a white check mark, so its fill also stays at or below
+the fill foreground threshold.
+
+### Fill foreground threshold
+
+The label or mark on a fill is white on a darker fill and dark on a lighter
+one. It follows the fill after the lightness limits, not the seed.
 
 The foreground changes at an OKLCH lightness of 0.566, set by
 `--anta-fill-fg-threshold`. At this value, labels and marks on the default fills
