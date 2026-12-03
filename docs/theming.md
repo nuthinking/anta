@@ -202,33 +202,28 @@ Neutral text, backgrounds, borders, and components take the neutral seed's hue
 and chroma up to a low cap, so a grey `--anta-seed-neutral` gives a grey
 interface.
 
-### Fill lightness limits
+### Colored fills
 
 Button, Checkbox, Radio, Switch, and Tag fills use a colored seed's own
-lightness and chroma, within limits that keep the fill visible on the page. In
-light mode, a fill's OKLCH lightness is at most 0.85, so a near-white seed still
-shows on a white page. In dark mode, it is at least 0.38, so a near-black seed
-still shows on a dark page. A seed within these limits is used unchanged. The
-limits are fixed; to change a fill's lightness, change the seed.
-
-The native checkbox draws a white check mark, so its fill also stays at or below
-the fill foreground threshold.
-
-### Fill foreground threshold
+lightness and chroma, within fixed limits that keep the fill visible on the
+page: an OKLCH lightness of at most 0.85 in light mode and at least 0.38 in
+dark mode.
 
 The label or mark on a fill is white on a darker fill and dark on a lighter
-one. It follows the fill after the lightness limits, not the seed.
-
-The foreground changes at an OKLCH lightness of 0.566, set by
-`--anta-fill-fg-threshold`. At this value, labels and marks on the default fills
-meet the WCAG 2 AA ratio of 4.5:1. A custom seed with a lightness near the
-threshold can fall slightly below 4.5:1. When you need AA, check the label and
-mark contrast for your seed, and adjust the seed's lightness or the threshold.
+one. It changes at an OKLCH lightness of 0.566, set by
+`--anta-fill-fg-threshold`, and compares the limited fill, not the seed. At
+this value, labels and marks on the default fills meet the WCAG 2 AA ratio of
+4.5:1. A custom seed with a lightness near the threshold can fall slightly below
+4.5:1. When you need AA, check the label and mark contrast for your seed, and
+adjust the seed's lightness or the threshold.
 
 A bright mid-tone brand color, such as the teal `#099da2` at lightness 0.633,
 gets a dark label, because white on it is 3.3:1. To keep white labels on it,
 raise the threshold above the fill's lightness. Those labels no longer meet
 WCAG 2 AA. Lower the threshold for more dark labels.
+
+The native checkbox draws a white check mark, so its fill also stays at or below
+the threshold.
 
 ```css
 :root {
