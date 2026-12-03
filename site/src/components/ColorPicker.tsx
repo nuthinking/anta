@@ -18,8 +18,8 @@ import styles from './ColorPicker.module.css'
  * The in-gamut chroma limit lives in a Tooltip on the OKLCH C input. OKLCH
  * `[l, c, h]` is the source of truth; other models convert back via chroma-js.
  * Gamut math is done directly so the limit matches the browser.
- * A grid of swatches below the channels sets a color in one click. `swatches`
- * replaces the built-in range; `false` hides the grid.
+ * An optional grid of swatches below the channels sets a color in one click.
+ * It is hidden by default: `swatches` shows the built-in range, or a given set.
  * `inline` shows the HEX pad, hue Slider, and hex field in place, without the
  * trigger, Menu, swatches, or other models. `children` follow the hex field on its row.
  */
@@ -252,7 +252,7 @@ export default function ColorPicker({
   size = 'small',
   layout = 'inline',
   inline = false,
-  swatches = DEFAULT_SWATCHES,
+  swatches = false,
   children,
 }: {
   value?: string
@@ -270,8 +270,9 @@ export default function ColorPicker({
   layout?: 'inline' | 'stacked' | 'bare'
   /** Shows the HEX picker in place instead of behind a field. */
   inline?: boolean
-  /** Colors offered for one-click picks, twelve to a row. `false` hides them. */
-  swatches?: string[] | false
+  /** Colors offered for one-click picks, twelve to a row. `true` shows the
+   *  built-in set; the default `false` hides them. */
+  swatches?: boolean | string[]
   /** Content after the hex field in inline mode. */
   children?: any
 }) {
@@ -472,9 +473,10 @@ export default function ColorPicker({
     setOklch(safeOklch(chroma(color).oklch(), h))
     setA(1)
   }
-  const swatchGrid = swatches ? (
+  const swatchColors = swatches === true ? DEFAULT_SWATCHES : swatches || []
+  const swatchGrid = swatchColors.length ? (
     <div className={styles.swatches} role="group" aria-label="Swatches">
-      {swatches.map((color) => {
+      {swatchColors.map((color) => {
         const current = chroma.valid(color) && chroma(color).hex() === hex
         return (
           <button
