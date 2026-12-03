@@ -18,8 +18,10 @@ import styles from './ColorPicker.module.css'
  * The in-gamut chroma limit lives in a Tooltip on the OKLCH C input. OKLCH
  * `[l, c, h]` is the source of truth; other models convert back via chroma-js.
  * Gamut math is done directly so the limit matches the browser.
+ * A grid of swatches below the channels sets a color in one click. `swatches`
+ * replaces the built-in range; `false` hides the grid.
  * `inline` shows the HEX pad, hue Slider, and hex field in place, without the
- * trigger, Menu, or other models. `children` follow the hex field on its row.
+ * trigger, Menu, swatches, or other models. `children` follow the hex field on its row.
  */
 
 type Triple = [number, number, number]
@@ -64,6 +66,18 @@ function maxChroma(L: number, H: number): number {
   }
   return lo
 }
+/** Hues of the built-in swatches: red, orange, yellow, green, blue, purple. */
+const SWATCH_HUES = [25, 55, 95, 150, 250, 305]
+/** The built-in swatches: the hues light, then the same hues dark, in one row.
+ *  Each takes the shade's chroma, or the most sRGB allows at that hue. The cap
+ *  keeps a shade even: without it, yellow and green would outshine the rest. */
+const DEFAULT_SWATCHES: string[] = (
+  [
+    [0.78, 0.14],
+    [0.5, 0.18],
+  ] as const
+).flatMap(([L, cap]) => SWATCH_HUES.map((H) => chroma.oklch(L, Math.min(maxChroma(L, H), cap), H).hex()))
+
 const safeOklch = (arr: number[], fh: number): Triple => [arr[0], arr[1], Number.isNaN(arr[2]) ? fh : arr[2]]
 const fx = (x: number, d: number) => (Math.round(x * 10 ** d) / 10 ** d).toString()
 
@@ -238,6 +252,7 @@ export default function ColorPicker({
   size = 'small',
   layout = 'inline',
   inline = false,
+  swatches = DEFAULT_SWATCHES,
   children,
 }: {
   value?: string
@@ -255,6 +270,8 @@ export default function ColorPicker({
   layout?: 'inline' | 'stacked' | 'bare'
   /** Shows the HEX picker in place instead of behind a field. */
   inline?: boolean
+  /** Colors offered for one-click picks, twelve to a row. `false` hides them. */
+  swatches?: string[] | false
   /** Content after the hex field in inline mode. */
   children?: any
 }) {
@@ -450,6 +467,31 @@ export default function ColorPicker({
     />
   )
 
+  /** A swatch sets the color as given, opaque. */
+  const pickSwatch = (color: string) => {
+    setOklch(safeOklch(chroma(color).oklch(), h))
+    setA(1)
+  }
+  const swatchGrid = swatches ? (
+    <div className={styles.swatches} role="group" aria-label="Swatches">
+      {swatches.map((color) => {
+        const current = chroma.valid(color) && chroma(color).hex() === hex
+        return (
+          <button
+            type="button"
+            key={color}
+            className={styles.swatchButton}
+            style={vars({ '--acp-color': color })}
+            aria-label={color}
+            aria-pressed={current}
+            title={color}
+            onClick={() => pickSwatch(color)}
+          />
+        )
+      })}
+    </div>
+  ) : null
+
   const openPicker = () => {
     setModel(storedModel)
     setOpen(true)
@@ -607,6 +649,8 @@ export default function ColorPicker({
               </div>
             </>
           )}
+
+          {swatchGrid}
 
           {outOfGamut ? (
             <div style={{ fontSize: 11, color: 'var(--text-2-warning)' }}>
