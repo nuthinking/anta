@@ -19,6 +19,28 @@
   inline-size: 180px;
 }
 
+.brand,
+.palette {
+  inline-size: 200px;
+}
+
+.option {
+  display: grid;
+  gap: 4px;
+  inline-size: 100%;
+}
+
+.strip {
+  display: flex;
+  block-size: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.strip span {
+  flex: 1 1 0;
+}
+
 .surface,
 .chart {
   border: 1px solid var(--border-4);

@@ -3,6 +3,26 @@ import chroma from 'chroma-js'
 /** Okabe-Ito, in its published order, with the gray variant of the eighth color. */
 export const OKABE_ITO = ['#E69F00', '#56B4E9', '#009E73', '#F0E442', '#0072B2', '#D55E00', '#CC79A7', '#999999']
 
+export interface BasePalette {
+  id: string
+  name: string
+  colors: string[]
+}
+
+/** Published categorical palettes the brand can be built into, each in its own order. */
+export const BASE_PALETTES: BasePalette[] = [
+  { id: 'mixpanel', name: 'Mixpanel', colors: ['#7856FF', '#FF7557', '#80E1D9', '#F8BC3B', '#B2596E', '#72BEF4', '#FFB27A', '#0D7EA0', '#3BA974', '#FEBBB2', '#CA80DC', '#5BB7AF'] },
+  { id: 'okabe-ito', name: 'Okabe-Ito', colors: OKABE_ITO },
+  { id: 'tableau-10', name: 'Tableau 10', colors: ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'] },
+  { id: 'observable-10', name: 'Observable 10', colors: ['#4269d0', '#efb118', '#ff725c', '#6cc5b0', '#3ca951', '#ff8ab7', '#a463f2', '#97bbf5', '#9c6b4e', '#9498a0'] },
+  { id: 'petroff-6', name: 'Petroff 6', colors: ['#5790fc', '#f89c20', '#e42536', '#964a8b', '#9c9ca1', '#7a21dd'] },
+  { id: 'petroff-8', name: 'Petroff 8', colors: ['#1845fb', '#ff5e02', '#c91f16', '#c849a9', '#adad7d', '#86c8dd', '#578dff', '#656364'] },
+  { id: 'petroff-10', name: 'Petroff 10', colors: ['#3f90da', '#ffa90e', '#bd1f01', '#94a4a2', '#832db6', '#a96b59', '#e76300', '#b9ac70', '#717581', '#92dadd'] },
+  { id: 'colorbrewer-set2', name: 'ColorBrewer Set2', colors: ['#66c2a5', '#fc8d62', '#8da0cb', '#e78ac3', '#a6d854', '#ffd92f', '#e5c494', '#b3b3b3'] },
+  { id: 'colorbrewer-set3', name: 'ColorBrewer Set3', colors: ['#8dd3c7', '#ffffb3', '#bebada', '#fb8072', '#80b1d3', '#fdb462', '#b3de69', '#fccde5', '#d9d9d9', '#bc80bd', '#ccebc5', '#ffed6f'] },
+  { id: 'ibm-carbon', name: 'IBM Carbon', colors: ['#6929c4', '#1192e8', '#005d5d', '#9f1853', '#fa4d56', '#570408', '#198038', '#002d9c', '#ee538b', '#b28600', '#009d9a', '#012749', '#8a3800', '#a56eff'] },
+]
+
 /** How much of a repeated color remains; the rest is the background. */
 const REPEAT_STRENGTH = 0.5
 
@@ -20,16 +40,19 @@ export interface ChartPaletteOptions {
   lightness: number
   /** The surface the charts sit on, for the brand contrast check and the repeated colors. */
   background: string
-  /** Number of colors to return. Past the eight base colors the palette repeats, faded.
-   * @defaultValue 8 */
+  /** The palette to adapt.
+   * @defaultValue OKABE_ITO */
+  base?: string[]
+  /** Number of colors to return. Past the base palette's length the colors repeat, faded.
+   * @defaultValue the base palette's length */
   count?: number
 }
 
 export interface ChartPalette {
-  /** Series colors in order. The brand is first. From the ninth on, the first
-   * eight repeat at half strength against the background. */
+  /** Series colors in order. The brand is first. Past the base palette's
+   * length, the colors repeat at half strength against the background. */
   colors: string[]
-  /** Index in `OKABE_ITO` of the color the brand replaced. */
+  /** Index in the base palette of the color the brand replaced. */
   replaced: number
   /** True when the brand was too close to the background and its lightness was moved. */
   brandAdjusted: boolean
@@ -57,13 +80,13 @@ function distance(a: string, b: string): number {
 /**
  * Builds chart series colors from one brand color.
  *
- * Okabe-Ito is adapted toward the brand's saturation and lightness, the color
- * closest to the brand is replaced by the brand, and the palette starts from
- * that position. Hues of the other colors are not changed.
+ * The base palette is adapted toward the brand's saturation and lightness, the
+ * color closest to the brand is replaced by the brand, and the palette starts
+ * from that position. Hues of the other colors are not changed.
  */
-export function chartPalette(brand: string, { saturation, lightness, background, count = OKABE_ITO.length }: ChartPaletteOptions): ChartPalette {
+export function chartPalette(brand: string, { saturation, lightness, background, base: source = OKABE_ITO, count = source.length }: ChartPaletteOptions): ChartPalette {
   const seed = toLch(brand)
-  const base = OKABE_ITO.map(toLch)
+  const base = source.map(toLch)
   const meanLightness = base.reduce((sum, color) => sum + color.l, 0) / base.length
 
   const adapted = base.map(color => toHex({

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
-import { Slider, Tabs, Text, Title } from '@antadesign/anta'
+import { Select, Slider, Tabs, Text, Title } from '@antadesign/anta'
 import { Plot, bar, line, scatter, type PlotArgs } from '@antadesign/plot'
 import ColorPicker from './ColorPicker'
-import { OKABE_ITO, chartPalette, closestPair, lowestContrast } from './chart-colors'
+import { BASE_PALETTES, chartPalette, closestPair, lowestContrast } from './chart-colors'
 import styles from './ChartColorsLab.module.css'
 
 type Theme = 'light' | 'dark'
@@ -48,6 +48,8 @@ export default function ChartColorsLab() {
   const [saturation, setSaturation] = useState(50)
   const [lightness, setLightness] = useState(50)
   const [count, setCount] = useState(8)
+  const [baseId, setBaseId] = useState(BASE_PALETTES[0].id)
+  const base = BASE_PALETTES.find(palette => palette.id === baseId) ?? BASE_PALETTES[0]
   const [theme, setTheme] = useState<Theme>('light')
 
   useEffect(() => {
@@ -59,9 +61,9 @@ export default function ChartColorsLab() {
 
   const background = BACKGROUND[theme]
   const palettes = useMemo(() => {
-    const build = (surface: string) => chartPalette(brand, { saturation: saturation / 100, lightness: lightness / 100, background: surface, count: MAX_SERIES })
+    const build = (surface: string) => chartPalette(brand, { saturation: saturation / 100, lightness: lightness / 100, background: surface, base: base.colors, count: MAX_SERIES })
     return { light: build(BACKGROUND.light), dark: build(BACKGROUND.dark) }
-  }, [brand, saturation, lightness])
+  }, [brand, saturation, lightness, base])
   const palette = palettes[theme]
   const colors = palette.colors.slice(0, count)
   const pairs = colors.map((_, i) => ({ light: palettes.light.colors[i], dark: palettes.dark.colors[i] }))
@@ -117,11 +119,27 @@ export default function ChartColorsLab() {
     <div className={styles.lab}>
       <Title level={1}>Chart colors</Title>
       <Text priority="secondary">
-        Series colors built from the brand color: Okabe-Ito is adapted toward the brand, the closest color is replaced by the brand, and the palette starts from that position. Past eight series the colors repeat at half strength.
+        Series colors built from the brand color: a base palette is adapted toward the brand, the closest color is replaced by the brand, and the palette starts from that position. Past the base palette's length the colors repeat at half strength.
       </Text>
 
       <div className={styles.controls}>
-        <ColorPicker label="Brand" value={brand} onChange={setBrand} defaultMode="oklch" />
+        <div className={styles.brand}><ColorPicker label="Brand" layout="stacked" size="medium" value={brand} onChange={setBrand} defaultMode="oklch" /></div>
+        <Select
+          className={styles.palette}
+          label="Palette"
+          value={baseId}
+          options={BASE_PALETTES.map(palette => ({ value: palette.id, label: palette.name }))}
+          onValueChange={(value: string | null) => value && setBaseId(value)}
+          renderOption={(option) => {
+            const colors = BASE_PALETTES.find(palette => palette.id === option.value)?.colors ?? []
+            return (
+              <span className={styles.option}>
+                {option.label}
+                <span className={styles.strip}>{colors.map(color => <span key={color} style={{ background: color }} />)}</span>
+              </span>
+            )
+          }}
+        />
         <Slider className={styles.slider} label="Saturation" min={0} max={100} value={saturation} onValueChange={percent(setSaturation)} />
         <Slider className={styles.slider} label="Lightness" min={0} max={100} value={lightness} onValueChange={percent(setLightness)} />
         <Slider className={styles.slider} label="Series" min={1} max={MAX_SERIES} value={count} onValueChange={percent(setCount)} />
@@ -135,14 +153,14 @@ export default function ChartColorsLab() {
       </div>
 
       <section className={styles.surface} style={{ background }}>
-        <p className={styles.caption}>Okabe-Ito. The outlined color is the closest to the brand.</p>
+        <p className={styles.caption}>{base.name}. The outlined color is the closest to the brand.</p>
         <div className={styles.row}>
-          {OKABE_ITO.map((color, i) => (
+          {base.colors.map((color, i) => (
             <span key={color} className={i === palette.replaced ? styles.closest : styles.base} style={{ background: color }} />
           ))}
         </div>
         <p className={styles.caption}>Result{palette.brandAdjusted ? '. The brand was moved in lightness to stay visible on this background.' : ''}</p>
-        <div className={styles.result}>
+        <div className={styles.result} style={{ gridTemplateColumns: `repeat(${base.colors.length}, minmax(0, 1fr))` }}>
           {palette.colors.map((color, i) => (
             <span key={i} className={i < count ? styles.swatch : styles.unused} style={{ background: color }}>
               <code>{color}</code>
