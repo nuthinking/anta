@@ -1,0 +1,146 @@
+/* Layout for the chart colors lab (ChartColorsLab.tsx). Series colors come from
+   chart-colors.ts and are set inline. */
+
+.lab {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px 28px;
+  padding-block: 8px;
+}
+
+.slider {
+  inline-size: 180px;
+}
+
+.surface,
+.chart {
+  border: 1px solid var(--border-4);
+  border-radius: 8px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.caption {
+  margin: 0 0 6px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.base,
+.closest,
+.swatch,
+.unused {
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 6px;
+}
+
+.base,
+.closest {
+  block-size: 18px;
+}
+
+.closest {
+  outline: 2px solid var(--text-1);
+  outline-offset: 2px;
+}
+
+.swatch,
+.unused {
+  display: flex;
+  align-items: end;
+  block-size: 44px;
+  padding: 4px 6px;
+  overflow: hidden;
+}
+
+.swatch code,
+.unused code {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-1);
+  color: var(--text-1);
+  font-size: 11px;
+}
+
+.unused {
+  opacity: 0.2;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+
+.stats dt {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.stats dd {
+  margin: 0;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.chart {
+  display: grid;
+  gap: 8px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend span {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 3px;
+}
+
+@media (max-width: 760px) {
+  .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
