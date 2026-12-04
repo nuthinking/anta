@@ -1,46 +1,12 @@
 .page {
-  display: grid;
-  align-content: start;
-  gap: 16px;
-  padding: 16px;
-  /* Room for the configurator's floating controls, which center in it. */
-  padding-top: 48px;
   box-sizing: border-box;
-  background: var(--bg-2);
+  background: var(--bg-1);
   color: var(--text-2);
 }
 .page *,
 .page *::before,
 .page *::after {
   box-sizing: border-box;
-}
-/* One column that fills the preview. Zoom comes from `layout()` on narrow spaces. */
-.screens {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-.figure {
-  margin: 0;
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-/* Same spec as the configurator panel's group captions. */
-.caption {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-3);
-}
-.screen {
-  overflow: hidden;
-  position: relative;
-  border: 1px solid var(--border-5);
-  border-radius: 6px;
-  background: var(--bg-1);
 }
 .main {
   display: grid;
@@ -95,27 +61,11 @@
 .table :is(th, td) {
   vertical-align: middle;
 }
-/* Shrinks the checkbox column to its content. */
-.check {
-  width: 1px;
-}
-.selected {
-  background: var(--bg-3-brand);
-}
 .filters {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 180px auto;
   align-items: center;
   gap: 8px;
-}
-.tabLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.grow {
-  flex: 1;
-  min-width: 0;
 }
 .stripLabel {
   width: 80px;
@@ -167,6 +117,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
+}
+.baseline {
+  align-items: baseline;
 }
 .catalogFields {
   display: grid;

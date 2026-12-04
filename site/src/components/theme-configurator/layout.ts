@@ -6,7 +6,6 @@
 
 /** The narrowest a screen lays out at. */
 export const MIN_WIDTH = 640
-export const PAD = 16
 /** The preview's smallest useful width beside the controls panel. */
 export const SIDE_BY_SIDE = 560
 
@@ -19,6 +18,6 @@ export interface Layout {
 
 export function layout(available: number): Layout {
   // Floor so rounding never makes a screen a fraction wider than its space.
-  const zoom = Math.floor(Math.max(0.1, Math.min(1, (available - PAD * 2) / MIN_WIDTH)) * 10000) / 10000
+  const zoom = Math.floor(Math.max(0.1, Math.min(1, available / MIN_WIDTH)) * 10000) / 10000
   return { zoom, width: Math.max(0, Math.floor(available)) }
 }

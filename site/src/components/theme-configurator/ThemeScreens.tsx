@@ -1,16 +1,15 @@
 /**
- * The theme configurator's preview, rendered inside `/theme-preview/`. A grid
- * of app cards shows the theme in context, or a catalog shows every component.
+ * The theme configurator's preview, rendered inside `/theme-preview/`: a
+ * catalog of every component, with a text contrast check.
  * The parent page drives it with `anta-theme-preview` messages.
  */
 import { useEffect, useState } from 'preact/hooks'
 import { Button, Card, Checkbox, Icon, Input, Select, Tag, Text, Title } from '@antadesign/anta'
 import { MIN_WIDTH, layout } from './layout.ts'
 import Catalog from './ThemeCatalog.tsx'
-import Board from './ThemeBoard.tsx'
 import styles from './ThemeScreens.module.css'
 
-type View = 'grid' | 'list' | 'sample'
+type View = 'list' | 'sample'
 const THEMES: Record<string, string> = { none: '/themes/default.css', antune: '/themes/antune.css', antithesis: '/themes/antithesis.css' }
 
 /** The From website dialog's sample: stats, filters, and a row for every status tone. */
@@ -67,8 +66,10 @@ function Dashboard() {
 }
 
 export default function ThemeScreens() {
-  const [view, setView] = useState<View>('grid')
-  const [width, setWidth] = useState(MIN_WIDTH + 32)
+  const [view, setView] = useState<View>('list')
+  const [width, setWidth] = useState(MIN_WIDTH)
+  // Counts theme changes, so the catalog measures text contrast again.
+  const [rev, setRev] = useState(0)
 
   useEffect(() => {
     const custom = document.createElement('style')
@@ -87,7 +88,8 @@ export default function ThemeScreens() {
       }
       document.documentElement.classList.toggle('dark', dark === true)
       if (typeof css === 'string' && custom.textContent !== css) custom.textContent = css
-      if (v === 'grid' || v === 'list' || v === 'sample') setView(v)
+      if (v === 'list' || v === 'sample') setView(v)
+      setRev((r) => r + 1)
     }
     // The parent sizes the iframe to one layout's exact width. innerWidth
     // includes any scrollbar, so a scrollbar cannot drop the layout a step.
@@ -117,7 +119,7 @@ export default function ThemeScreens() {
   }, [view])
 
   const { zoom } = layout(width)
-  // Below its minimum width a screen keeps that width and is zoomed out to fit.
+  // Below its minimum width the catalog keeps that width and is zoomed out to fit.
   const sized = zoom < 1 ? { zoom, width: `${MIN_WIDTH}px` } : undefined
 
   // The dialog sample: one compact screen, zoomed out to the width it is given.
@@ -132,16 +134,8 @@ export default function ThemeScreens() {
 
   return (
     <div className={styles.page} data-preview-page>
-      <div className={styles.screens}>
-        {/* The list view is the catalog: every component in its variations. */}
-        {view === 'list' && (
-          <figure className={styles.figure}>
-            <figcaption className={styles.caption}>All components</figcaption>
-            <div className={styles.screen} style={sized}><Catalog /></div>
-          </figure>
-        )}
-        {view === 'grid' && <div style={sized}><Board /></div>}
-      </div>
+      {/* The catalog: every component in its variations. */}
+      <div style={sized}><Catalog rev={rev} /></div>
     </div>
   )
 }

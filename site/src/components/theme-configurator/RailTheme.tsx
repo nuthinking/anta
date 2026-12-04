@@ -1,25 +1,15 @@
 /** The theme controls. */
 import { useState } from 'preact/hooks'
-import { Button, Select, Tabs } from '@antadesign/anta'
+import { Button, Select } from '@antadesign/anta'
 import ColorPicker from '../ColorPicker'
 import FromWebsite from './FromWebsite.tsx'
-import { FONTS, type Base, type FontId, type Level, type ThemeState } from './model.ts'
+import { FONTS, type FontId, type Level, type ThemeState } from './model.ts'
 import { Field, Seg, type Update } from './controls.tsx'
 import { seedsFor } from './sources.ts'
 import { effectiveSeeds, harmonizedStatus } from './generate.ts'
 import styles from './ThemeConfigurator.module.css'
 
-export const BASES: { id: Base; label: string }[] = [
-  { id: 'default', label: 'Default' },
-  { id: 'antune', label: 'Antune' },
-  { id: 'antithesis', label: 'Antithesis' },
-]
 const STATUS = ['info', 'success', 'warning', 'critical'] as const
-/**
- * The docs site's reference typeface for each theme. Published themes load no
- * fonts, so the preview shows these but an exported theme does not carry them.
- */
-const SITE_FONT: Record<Base, string> = { default: 'Default', antune: 'Antune font', antithesis: 'Antithesis font' }
 
 function Section({ title, children }: { title: string; children: any }) {
   const id = `theme-section-${title.toLowerCase()}`
@@ -31,17 +21,17 @@ function Section({ title, children }: { title: string; children: any }) {
   )
 }
 
-export default function RailTheme({ state, update, onBase, onWebsite, pickerRev }: {
+export default function RailTheme({ state, update, onWebsite, pickerRev, dark, onDark }: {
   state: ThemeState
   update: Update
-  /** Switch base: the theme as it is replaces the current settings. */
-  onBase: (base: Base) => void
   /** Applies suggestions read from a website. */
   onWebsite: (change: (s: ThemeState) => ThemeState) => void
   /** Changes when seeds change from outside the pickers, so they remount with the new value. */
   pickerRev: number
+  /** The preview's color mode. It is not part of the theme. */
+  dark: boolean
+  onDark: (dark: boolean) => void
 }) {
-  const shipped = state.base !== 'default'
   const [statusRev, setStatusRev] = useState(0)
   const [websiteOpen, setWebsiteOpen] = useState(false)
   const own = seedsFor(state.base)
@@ -89,21 +79,13 @@ export default function RailTheme({ state, update, onBase, onWebsite, pickerRev 
 
   return (
     <div className={styles.panelBody}>
-      <Section title="Theme">
-        <div className={`${styles.fullRow} ${styles.themeTabs}`}>
-          <Tabs fill label="Start from" value={state.base}
-            options={BASES.map((b) => ({ value: b.id, label: b.label }))}
-            onStateChange={(_e: unknown, d: { next: string | null }) => d.next && d.next !== state.base && onBase(d.next as Base)} />
-        </div>
-        {/* The brand is the seed the colors below follow, so it belongs with the theme. */}
+      <Section title="Colors">
+        {/* The brand is the seed the colors below follow, so it comes first. */}
         {/* Reading a website needs the dev server's headless browser; the deployed docs are static. */}
         {picker('brand', 'Brand color', import.meta.env.DEV && (
           <Button priority="quaternary" size="small" paddingless onClick={() => setWebsiteOpen(true)}>Pick from website</Button>
         ))}
         {import.meta.env.DEV && <FromWebsite state={state} open={websiteOpen} onOpenChange={setWebsiteOpen} onApply={onWebsite} />}
-      </Section>
-
-      <Section title="Colors">
         <Seg label="Neutral" options={['Grey', 'Tinted', 'Custom']}
           value={['grey', 'tinted', 'custom'].indexOf(state.neutral)}
           onChange={(i) => update((s) => ({ ...s, neutral: (['grey', 'tinted', 'custom'] as const)[i] }))} />
@@ -121,8 +103,7 @@ export default function RailTheme({ state, update, onBase, onWebsite, pickerRev 
       <Section title="Type">
         <Field label="Font">
           <Select aria-label="Font" value={state.type.font}
-            hint={shipped && state.type.font === 'default' ? 'Shown in this preview only. To use it, load the font in your app.' : undefined}
-            options={FONTS.map((f) => ({ value: f.id, label: f.id === 'default' && shipped ? SITE_FONT[state.base] : f.label }))}
+            options={FONTS.map((f) => ({ value: f.id, label: f.label }))}
             onValueChange={(v: FontId | null) => v && update((s) => ({ ...s, type: { ...s.type, font: v } }))} />
         </Field>
         <Seg label="Text size" options={['Small', 'Regular', 'Large']} value={state.type.size}
@@ -132,6 +113,10 @@ export default function RailTheme({ state, update, onBase, onWebsite, pickerRev 
       <Section title="Shape">
         <Seg label="Corners" options={['Square', 'Soft', 'Round']} value={state.corners}
           onChange={(i) => update((s) => ({ ...s, corners: i as Level }))} />
+      </Section>
+
+      <Section title="Preview">
+        <Seg label="Color mode" options={['Light', 'Dark']} value={dark ? 1 : 0} onChange={(i) => onDark(i === 1)} />
       </Section>
 
     </div>
