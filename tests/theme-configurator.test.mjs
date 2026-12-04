@@ -121,13 +121,13 @@ test('the preview fills its space and zooms out only below a screen\'s minimum w
     const { zoom, width } = layout(available)
     assert.equal(width, available)
     assert.ok(zoom > 0 && zoom <= 1)
-    // A screen at its minimum width, zoomed, never exceeds the space.
-    if (zoom < 1) assert.ok(MIN_WIDTH * zoom + 32 <= available + 0.01, `${available}`)
+    // The catalog at its minimum width, zoomed, never exceeds the space.
+    if (zoom < 1) assert.ok(MIN_WIDTH * zoom <= available + 0.01, `${available}`)
   }
-  assert.equal(layout(MIN_WIDTH + 32).zoom, 1)
+  assert.equal(layout(MIN_WIDTH).zoom, 1)
   assert.equal(layout(2400).zoom, 1)
-  // A 360px phone: screens zoom out to fit.
-  assert.deepEqual(layout(358), { zoom: 0.5093, width: 358 })
+  // A 360px phone: the catalog zooms out to fit.
+  assert.deepEqual(layout(358), { zoom: 0.5593, width: 358 })
 })
 
 test('the link round-trips and rejects junk', () => {

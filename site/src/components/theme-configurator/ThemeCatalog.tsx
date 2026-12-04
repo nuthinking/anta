@@ -1,13 +1,15 @@
 /**
  * The preview's "All components" view: each component in its tones,
  * priorities and states, so a theme can be checked piece by piece. Brand and
- * neutral come first in every row; the status tones follow. Overlays (Menu,
- * Dialog, Tooltip, Toaster) are left out: they open over the page.
+ * neutral come first in every row; the status tones follow. The Text
+ * contrast group checks each tone's text. Overlays (Menu, Dialog, Tooltip,
+ * Toaster) are left out: they open over the page.
  */
 import {
   Banner, Button, Card, Checkbox, Expander, Icon, Input, InputDate, InputNumber, InputTime, Loader, Progress,
   RadioGroup, Select, Slider, Steps, Switch, Tabs, Tag, Text, Title,
 } from '@antadesign/anta'
+import Contrast from './ThemeContrast.tsx'
 import styles from './ThemeScreens.module.css'
 
 const TONES = ['brand', 'neutral', 'info', 'success', 'warning', 'critical'] as const
@@ -23,16 +25,18 @@ function Group({ title, children }: { title: string; children: any }) {
   )
 }
 
-function Row({ label, children }: { label?: string; children: any }) {
+/** `baseline` lines up text of different sizes on one baseline. */
+function Row({ label, baseline, children }: { label?: string; baseline?: boolean; children: any }) {
   return (
-    <div className={styles.catalogRow}>
+    <div className={baseline ? `${styles.catalogRow} ${styles.baseline}` : styles.catalogRow}>
       {label && <span className={styles.stripLabel}>{label}</span>}
       {children}
     </div>
   )
 }
 
-export default function Catalog() {
+/** `rev` changes whenever the theme does, so text contrast is measured again. */
+export default function Catalog({ rev }: { rev: number }) {
   return (
     <div className={styles.catalog}>
       <Group title="Button">
@@ -132,11 +136,21 @@ export default function Catalog() {
       </Group>
 
       <Group title="Text">
-        <Row><Title level={2}>Title two</Title><Title level={3}>Title three</Title><Title level={4}>Title four</Title></Row>
-        <Row>
-          <Text>Primary text</Text><Text priority="secondary">Secondary</Text><Text priority="tertiary">Tertiary</Text>
-          {(['brand', ...STATUS] as const).map((tone) => <Text key={tone} tone={tone}>{cap(tone)}</Text>)}
+        <Row label="Title" baseline>
+          {([1, 2, 3, 4, 5, 6] as const).map((level) => <Title key={level} level={level}>Title {level}</Title>)}
         </Row>
+        <Row label="Size" baseline>
+          {(['large', 'medium', 'small'] as const).map((size) => <Text key={size} size={size}>{cap(size)}</Text>)}
+        </Row>
+        {(['primary', 'secondary', 'tertiary', 'quaternary'] as const).map((priority) => (
+          <Row key={priority} label={cap(priority)}>
+            {TONES.map((tone) => <Text key={tone} tone={tone} priority={priority}>{cap(tone)}</Text>)}
+          </Row>
+        ))}
+      </Group>
+
+      <Group title="Text contrast">
+        <Contrast rev={rev} />
       </Group>
     </div>
   )

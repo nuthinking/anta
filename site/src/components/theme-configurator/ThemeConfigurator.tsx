@@ -1,5 +1,6 @@
 /**
- * The theme configurator on `/theming/`. Controls on the left, app screens on
+ * The theme configurator on `/theming/`. It builds a theme on Anta's default
+ * styles. Controls on the left, every component on
  * the right (an iframe of `/theme-preview/`), and View CSS for the generated
  * file. The configurator only generates CSS; see the "Theme configurator"
  * section of `site/AGENTS.md`.
@@ -9,10 +10,10 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Button } from '@antadesign/anta'
-import { decodeState, encodeState, stateFor, type Base, type ThemeState } from './model.ts'
+import { decodeState, encodeState, stateFor, type ThemeState } from './model.ts'
 import { exportedCss, previewCss, previewTheme, shippedCss } from './preview-css.ts'
 import { seedsFor } from './sources.ts'
-import RailTheme, { BASES } from './RailTheme.tsx'
+import RailTheme from './RailTheme.tsx'
 import ViewCssDialog from './ViewCssDialog.tsx'
 import { SIDE_BY_SIDE, layout } from './layout.ts'
 import styles from './ThemeConfigurator.module.css'
@@ -23,19 +24,11 @@ const PANEL_WIDTH = 300
 /** The widest the configurator gets: the panel plus screens about 1,100px wide. */
 const MAX_WIDTH = 1400
 
-// The configurator's own icon shape; its mask is in ThemeConfigurator.module.css.
-declare module '@antadesign/anta' {
-  interface IconShapes {
-    'layout-grid': true
-  }
-}
-
 export default function ThemeConfigurator() {
   const [state, setState] = useState<ThemeState>(() => stateFor('default'))
   const [restored, setRestored] = useState(false)
   // Bumped when seeds change from outside the color pickers, which read their value only at mount.
   const [pickerRev, setPickerRev] = useState(0)
-  const [view, setView] = useState<'grid' | 'list'>('grid')
   const [dark, setDark] = useState(false)
   const [cssOpen, setCssOpen] = useState(false)
   const [available, setAvailable] = useState(0)
@@ -66,12 +59,15 @@ export default function ThemeConfigurator() {
   // attribute patching during hydration (see site/AGENTS.md).
   useEffect(() => {
     const raw = new URLSearchParams(location.search).get(PARAM)
-    setState(raw ? decodeState(raw, seedsFor) : stateFor('default'))
+    // Links made when Antune and Antithesis were bases open as the default theme,
+    // and links with a neutral choice open tinted: neither has a control now.
+    const saved = raw ? decodeState(raw, seedsFor) : stateFor('default')
+    setState(saved.base === 'default' ? { ...saved, neutral: 'tinted' } : stateFor('default'))
     setRestored(true)
     setPickerRev((r) => r + 1)
   }, [])
 
-  // Follow the site's light/dark switch; the toolbar can still override it.
+  // Follow the site's light/dark switch; the panel's control can still override it.
   useEffect(() => {
     const root = document.documentElement
     const read = () => setDark(root.classList.contains('dark'))
@@ -100,18 +96,17 @@ export default function ThemeConfigurator() {
   const exported = useMemo(() => exportedCss(state), [state])
   const custom = exported !== shipped
   const generated = previewCss(state, exported)
-  /** Start over from a base's own theme. Every control returns to that theme's own value. */
-  const startFrom = (base: Base) => {
-    setState(stateFor(base, seedsFor(base)))
+  /** Every control returns to Anta's own value. */
+  const reset = () => {
+    setState(stateFor('default'))
     setPickerRev((r) => r + 1)
   }
-  const baseLabel = BASES.find((b) => b.id === state.base)!.label
 
   const post = () => frame.current?.contentWindow?.postMessage(
-    { type: 'anta-theme-preview', theme: previewTheme(state), dark, css: generated, view },
+    { type: 'anta-theme-preview', theme: previewTheme(state), dark, css: generated, view: 'list' },
     location.origin,
   )
-  useEffect(post, [generated, dark, view, state.base])
+  useEffect(post, [generated, dark, state.base])
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) return
@@ -137,7 +132,7 @@ export default function ThemeConfigurator() {
         {/* Stays in view while the page scrolls the preview. It never scrolls
             inside itself: taller than the window, it sticks by its bottom edge. */}
         <div ref={sticky} className={styles.panelSticky}>
-        <RailTheme state={state} update={update} pickerRev={pickerRev} onBase={startFrom}
+        <RailTheme state={state} update={update} pickerRev={pickerRev} dark={dark} onDark={setDark}
           onWebsite={(change) => {
             setState(change)
             setPickerRev((r) => r + 1)
@@ -146,25 +141,13 @@ export default function ThemeConfigurator() {
         <div className={styles.footer}>
           <div className={styles.footerActions}>
             <Button tone="brand" priority="primary" className={styles.footerButton} onClick={() => setCssOpen(true)}>View CSS</Button>
-            {custom && <Button priority="quaternary" size="small" className={styles.footerButton} onClick={() => startFrom(state.base)}>Reset theme</Button>}
+            {custom && <Button priority="quaternary" size="small" className={styles.footerButton} onClick={reset}>Reset theme</Button>}
           </div>
         </div>
         </div>
       </aside>
       <section className={styles.preview} aria-label="Theme preview">
-        {/* The toolbar floats over the preview, so it takes the preview's color mode, not the page's. */}
-        <div className={`${styles.toolbar} ${dark ? 'dark' : 'light'}`}>
-          {/* Like the site's top-bar toggle, each button shows what it switches to. */}
-          <Button priority="tertiary" tone="neutral" size="small"
-            icon={view === 'grid' ? 'menu' : 'layout-grid'}
-            label={view === 'grid' ? 'All components' : 'Screens'}
-            onClick={() => setView(view === 'grid' ? 'list' : 'grid')} />
-          <Button priority="tertiary" tone="neutral" size="small"
-            icon={dark ? 'sun' : 'moon'}
-            label={dark ? 'Light mode' : 'Dark mode'}
-            onClick={() => setDark(!dark)} />
-        </div>
-        <iframe ref={frame} src="/theme-preview/" title={`Theme preview: app screens${custom ? `, custom theme based on ${baseLabel}` : `, ${baseLabel}`}`}
+        <iframe ref={frame} src="/theme-preview/" title={`Theme preview: all components${custom ? ', custom theme' : ''}`}
           className={styles.frame} style={{ height: `${frameHeight}px`, ...(available ? { width: `${preview.width}px` } : {}) }} />
       </section>
       <ViewCssDialog open={cssOpen} onOpenChange={setCssOpen} css={exported} base={state.base} custom={custom}

@@ -81,7 +81,7 @@ function Swatch({ hex }: { hex: string }) {
  */
 function Sample({ state }: { state: ThemeState }) {
   const frame = useRef<HTMLIFrameElement>(null)
-  // The document starts on its full-screens view; until it reports the sample's
+  // The document starts on its catalog view; until it reports the sample's
   // size the frame holds the sample's usual height and stays hidden, so the
   // dialog neither jumps nor shows the wrong content.
   const [height, setHeight] = useState(420)
