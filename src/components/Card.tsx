@@ -84,7 +84,9 @@ export interface CardProps extends BaseProps {
  * card into a link.
  *
  * Renders CSS-only `a-card-*` structural tags in light DOM. The wrapper owns
- * structure, link attributes, and ARIA. Raw HTML authors write the same markup.
+ * structure, link attributes, and ARIA. A non-link Card given `aria-label` or
+ * `aria-labelledby` gets `role="group"`, so the name is announced; pass `role`
+ * to choose another. Raw HTML authors write the same markup.
  * Card needs no element registration; load its external CSS through the bundle
  * or the granular `@antadesign/anta/elements/a-card` entry.
  *
@@ -123,6 +125,8 @@ export const Card = ({
   const present = (node: React.ReactNode) => typeof node !== "boolean" && hasChildren(node)
   const busy = aria["aria-busy"] as React.AriaAttributes["aria-busy"]
   const label = aria["aria-label"] as string | undefined
+  // A name needs a role to be announced. `group` adds no landmark.
+  const named = !linked && Boolean(label || aria["aria-labelledby"])
   const content = (
     <>
       {present(media) && <a-card-media>{media}</a-card-media>}
@@ -171,6 +175,7 @@ export const Card = ({
       class={className}
       style={computedStyle}
       tabIndex={linked ? undefined : tabIndex}
+      role={named ? "group" : undefined}
       {...host}
       {...(linked ? {} : aria)}
       aria-busy={linked ? undefined : busy ?? (loading ? "true" : undefined)}
