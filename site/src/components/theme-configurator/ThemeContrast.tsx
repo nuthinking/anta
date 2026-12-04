@@ -1,7 +1,8 @@
 /**
- * The catalog's text contrast check: each tone's titles and text on its `bg-5`
- * background, with the WCAG level each line reaches. Contrast is lowest on
- * `bg-5` in both modes, so text that passes there passes on every background.
+ * The catalog's text contrast check: each tone's titles and text on its own
+ * level-5 background (`bg-5` for neutral, `bg-5-{tone}` for the others), with
+ * the WCAG level each line reaches. Contrast is lowest on the level-5
+ * backgrounds in both modes, so text that passes there passes on every background.
  * Colors are read from the page, so the ratios follow the theme and mode on show.
  */
 import { useEffect, useState } from 'preact/hooks'
@@ -16,7 +17,10 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const LEVELS = [1, 2, 3, 4]
 
 const textOf = (tone: Tone, level: number) => (tone === 'neutral' ? `text-${level}` : `text-${level}-${tone}`)
-/** A tone's text sits on neutral surfaces and on its own tinted ones. */
+/**
+ * A tone's text sits on neutral surfaces and on its own tinted ones. The tile
+ * shows the tinted one, the last here; the ratio is the lower of the two.
+ */
 const backgroundsOf = (tone: Tone) => (tone === 'neutral' ? ['bg-5'] : ['bg-5', `bg-5-${tone}`])
 
 /** The lowest contrast of each tone's text levels, keyed by text token. */
@@ -45,22 +49,13 @@ export default function Contrast({ rev }: { rev: number }) {
   const [ratios, setRatios] = useState<Record<string, number>>({})
 
   useEffect(() => {
-    const update = () => setRatios(measure())
-    // A theme stylesheet may still be loading when the theme changes.
-    const frame = requestAnimationFrame(update)
-    const timer = setTimeout(update, 500)
-    const link = document.querySelector('#preview-theme')
-    link?.addEventListener('load', update)
-    return () => {
-      cancelAnimationFrame(frame)
-      clearTimeout(timer)
-      link?.removeEventListener('load', update)
-    }
+    const frame = requestAnimationFrame(() => setRatios(measure()))
+    return () => cancelAnimationFrame(frame)
   }, [rev])
 
   return (
     <div className={styles.contrast}>
-      <Text size="small" priority="tertiary">WCAG 2 contrast on <code>bg-5</code>, the background with the least contrast. AA needs 4.5:1 and AAA needs 7:1. Below AA, the badge shows the ratio.</Text>
+      <Text size="small" priority="tertiary">WCAG 2 contrast on each tone's <code>bg-5</code>, its lowest-contrast background.</Text>
       <div className={styles.samples}>
         {TONES.map((tone) => {
           // AAA needs 7:1 and AA 4.5:1. Below AA the badge shows the ratio, rounded

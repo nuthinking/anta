@@ -390,10 +390,11 @@ package changes.
 - **`templates.ts` reads the font sizes from `tokens.css`** (through Vite
   `?raw` in `sources.ts`, from disk in tests), and throws when they change
   shape.
-- **Neutral and Status follow the brand by default.** Tinted neutral turns
-  the base's neutral with the brand hue; Grey writes the base's neutral with no
-  chroma, which greys every neutral token and component because their chroma
-  is capped at the seed's. Status (`harmonizedStatus`) moves each status color at most 8° in hue
+- **Neutral and Status follow the brand.** The neutral is always tinted: it
+  turns the base's neutral with the brand hue. The Neutral control (Grey,
+  Tinted, Custom) was removed because Default caps neutral chroma so low that
+  the choice was not visible; the engine still supports `grey` and `custom`.
+  Status (`harmonizedStatus`) moves each status color at most 8° in hue
   and 15% in chroma toward the brand, relative to the base's own brand, so that
   brand reproduces the base exactly. The four Status pickers are always shown
   and hold the colors in use. The first status change overrides all four, and
@@ -404,10 +405,11 @@ package changes.
   by `anta-theme-preview` messages carrying the theme, mode, CSS, and view. User
   CSS is applied only inside that iframe. It shows `ThemeCatalog.tsx`: every
   component in its tones, priorities and states. Its Text contrast group
-  (`ThemeContrast.tsx`) shows each tone's titles and text on `bg-5`, where
-  contrast is lowest, with the WCAG level each line reaches (AAA or AA, or
-  its ratio below AA), measured on the live page. The preview fills the page's width; below 640px
-  it keeps that width and zooms out.
+  (`ThemeContrast.tsx`) shows each tone's titles and text on its own level-5
+  background (`bg-5`, or `bg-5-{tone}`), where contrast is lowest, with the
+  WCAG level each line reaches (AAA or AA, or its ratio below AA), measured
+  on the live page. The preview fills the page's width; below 640px it keeps
+  that width and zooms out.
 - **There is no app-screens view.** A dashboard with a hand-built table and a
   bento of task cards were both tried and removed: neither looked good with
   the current components.

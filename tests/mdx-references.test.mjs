@@ -138,7 +138,7 @@ test('catalogs include every icon and generated sticker export', async () => {
 test('theming describes the configurator and normalization has a static specimen', async () => {
   // The configurator is interactive only: the page's prose describes it, and no lab tables remain.
   const theme = await renderPage('theming')
-  assert.match(theme, /## Theme configurator\n\nStart from Default, Antune, or Antithesis/)
+  assert.match(theme, /## Theme configurator\n\nSet a brand color and a few controls/)
   assert.doesNotMatch(theme, /Theming lab|<ThemeConfigurator/)
   const normalization = await renderPage('normalization')
   assert.match(normalization, /```html\n<div class="specimen">/)

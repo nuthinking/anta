@@ -68,7 +68,7 @@ function Dashboard() {
 export default function ThemeScreens() {
   const [view, setView] = useState<View>('list')
   const [width, setWidth] = useState(MIN_WIDTH)
-  // Counts theme changes, so the catalog measures text contrast again.
+  // Counts changes to the mode or CSS, so the catalog measures text contrast again.
   const [rev, setRev] = useState(0)
 
   useEffect(() => {
@@ -86,10 +86,15 @@ export default function ThemeScreens() {
         const fontsHref = theme === 'none' ? THEMES.none : `/themes/fonts-${theme}.css`
         if (fonts.getAttribute('href') !== fontsHref) fonts.href = fontsHref
       }
-      document.documentElement.classList.toggle('dark', dark === true)
-      if (typeof css === 'string' && custom.textContent !== css) custom.textContent = css
+      const root = document.documentElement
+      let changed = root.classList.contains('dark') !== (dark === true)
+      root.classList.toggle('dark', dark === true)
+      if (typeof css === 'string' && custom.textContent !== css) {
+        custom.textContent = css
+        changed = true
+      }
       if (v === 'list' || v === 'sample') setView(v)
-      setRev((r) => r + 1)
+      if (changed) setRev((r) => r + 1)
     }
     // The parent sizes the iframe to one layout's exact width. innerWidth
     // includes any scrollbar, so a scrollbar cannot drop the layout a step.
